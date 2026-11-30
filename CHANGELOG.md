@@ -1,3 +1,10 @@
+<a name="22.0.1"></a>
+# 22.0.1 "creative-trout" (2026-11-30)
+### Features
+* **material/forms:** load more options in a truncated choice dropdown ([cbf5572](https://github.com/gnucoop/ajf/commit/cbf5572916dfc4bcaffaad3f89e4d7311af96474))
+
+<!-- CHANGELOG SPLIT MARKER -->
+
 <a name="22.0.0"></a>
 # 22.0.0 "vague-ptarmigan" (2026-11-19)
 ### Bug Fixes
