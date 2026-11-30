@@ -159,6 +159,7 @@ export const ESP: Translation = {
   'Search': 'Buscar',
   'Search elements...': 'Buscar elementos...',
   'Nothing found': 'No se encontró nada',
+  'Load more options': 'Cargar más opciones',
   'Items per page:': 'Elementos por página:',
   'Name is required': 'El nombre es obligatorio',
   'Name already exists': 'El nombre ya existe',

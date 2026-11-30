@@ -40,4 +40,26 @@
     background: var(--ajf-surface, #ffffff);
     pointer-events: auto;
   }
+
+  // The last row when the choices are truncated: an action, not a choice, so it
+  // reads as a link. The token layer's .ajf-btn--ghost does not reach the overlay.
+  .ajf-load-more-choices {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-top: 1px solid var(--ajf-border, #e6e2dc);
+    background: none;
+    color: var(--ajf-accent-ink, #0f4c5c);
+    font-family: var(--ajf-font-sans, sans-serif);
+    font-size: 14px;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
 }

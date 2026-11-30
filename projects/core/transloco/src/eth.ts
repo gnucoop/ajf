@@ -157,6 +157,7 @@ export const ETH: Translation = {
   'Search': 'ፍለጋ',
   'Search elements...': 'ንጥሎችን ፈልግ...',
   'Nothing found': 'ምንም አልተገኘም',
+  'Load more options': 'ተጨማሪ አማራጮችን ጫን',
   'Items per page:': 'በአንድ ገጽ ንጥሎች፡',
   'Name is required': 'ስም ያስፈልጋል',
   'Name already exists': 'ስሙ አስቀድሞ አለ',

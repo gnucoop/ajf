@@ -159,6 +159,7 @@ export const ITA: Translation = {
   'Search': 'Cerca',
   'Search elements...': 'Cerca elementi...',
   'Nothing found': 'Nessun risultato',
+  'Load more options': 'Carica altre opzioni',
   'Items per page:': 'Elementi per pagina:',
   'Name is required': 'Il nome è obbligatorio',
   'Name already exists': 'Il nome esiste già',

@@ -158,6 +158,7 @@ export const PRT: Translation = {
   'Search': 'Pesquisar',
   'Search elements...': 'Pesquisar elementos...',
   'Nothing found': 'Nada encontrado',
+  'Load more options': 'Carregar mais opções',
   'Items per page:': 'Itens por página:',
   'Name is required': 'O nome é obrigatório',
   'Name already exists': 'O nome já existe',

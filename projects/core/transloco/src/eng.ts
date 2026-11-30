@@ -157,6 +157,7 @@ export const ENG: Translation = {
   'Search': 'Search',
   'Search elements...': 'Search elements...',
   'Nothing found': 'Nothing found',
+  'Load more options': 'Load more options',
   'Items per page:': 'Items per page:',
   'Name is required': 'Name is required',
   'Name already exists': 'Name already exists',

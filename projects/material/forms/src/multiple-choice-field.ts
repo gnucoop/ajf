@@ -42,7 +42,8 @@ import {debounceTime, distinctUntilChanged, map, startWith, switchMap} from 'rxj
 
 import {AjfWarningAlertService} from './warning-alert-service';
 
-const maxChoicesInDom = 40;
+/** How many choices the dropdown renders at first; each "Load more options" doubles it. */
+const initialMaxChoicesInDom = 40;
 
 @Component({
   selector: 'ajf-multiple-choice-field',
@@ -78,6 +79,14 @@ export class AjfMultipleChoiceFieldComponent<T>
 
   filteredChoices$: Observable<AjfChoice<any>[]>;
 
+  /**
+   * Whether the dropdown is showing only part of the choices, so that it ends with
+   * a "Load more options" action. Updated with every `filteredChoices$` emission.
+   */
+  hasMoreChoices = false;
+
+  private _maxChoicesInDom = initialMaxChoicesInDom;
+
   private readonly _choicesUpdate$ = new Subject<void>();
   private _instanceUpdateForChoicesSub = Subscription.EMPTY;
 
@@ -105,15 +114,18 @@ export class AjfMultipleChoiceFieldComponent<T>
       map(([_, selectedValues]: [any, string[] | null]) => {
         const search = this.searchFilterCtrl.value;
         const choices = this.instance?.filteredChoices || [];
+        this.hasMoreChoices = false;
         if (search) {
           const lowerSearch = search.toLowerCase();
           return choices.filter(c =>
             (c.translatedLabel ?? c.label).toLowerCase().includes(lowerSearch),
           );
         }
+        const maxChoicesInDom = this._maxChoicesInDom;
         if (choices.length <= maxChoicesInDom) {
           return choices;
         }
+        this.hasMoreChoices = true;
         let truncated = choices.slice(0, maxChoicesInDom);
         // make sure selected choices are included in truncated
         for (const val of selectedValues ?? []) {
@@ -149,7 +161,19 @@ export class AjfMultipleChoiceFieldComponent<T>
     ctrl.setValue(current.filter(v => v !== value));
   }
 
+  /**
+   * Double how many choices the dropdown renders. Bound to the panel's last row,
+   * which is a plain button rather than a mat-option, so it never becomes a value.
+   */
+  loadMoreChoices(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this._maxChoicesInDom *= 2;
+    this._choicesUpdate$.next();
+  }
+
   protected override _onInstanceChange(): void {
+    this._maxChoicesInDom = initialMaxChoicesInDom;
     this._instanceUpdateForChoicesSub.unsubscribe();
     this._choicesUpdate$.next();
     if (this.instance) {

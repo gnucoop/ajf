@@ -158,6 +158,7 @@ export const UKR: Translation = {
   'Search': 'Пошук',
   'Search elements...': 'Пошук елементів...',
   'Nothing found': 'Нічого не знайдено',
+  'Load more options': 'Завантажити більше варіантів',
   'Items per page:': 'Елементів на сторінці:',
   'Name is required': 'Назва є обов’язковою',
   'Name already exists': 'Така назва вже існує',

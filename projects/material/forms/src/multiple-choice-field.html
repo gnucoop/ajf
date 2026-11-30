@@ -33,6 +33,18 @@
               {{ choice.translatedLabel ?? (choice.label | transloco) }}
             </mat-option>
           }
+          @if (hasMoreChoices) {
+            <!-- Not a mat-option: picking it would write it into the value. The
+            mousedown is prevented so that focus stays in the search box. -->
+            <button
+              type="button"
+              class="ajf-load-more-choices"
+              (mousedown)="$event.preventDefault()"
+              (click)="loadMoreChoices($event)"
+            >
+              {{ 'Load more options' | transloco }}
+            </button>
+          }
         </mat-select>
       } @else {
         <ajf-checkbox-group class="ajf-choices-container" [formControl]="ctrl!">

@@ -157,6 +157,7 @@ export const ARA: Translation = {
   'Search': 'بحث',
   'Search elements...': 'البحث عن العناصر...',
   'Nothing found': 'لا توجد نتائج',
+  'Load more options': 'تحميل المزيد من الخيارات',
   'Items per page:': 'العناصر في الصفحة:',
   'Name is required': 'الاسم مطلوب',
   'Name already exists': 'الاسم موجود بالفعل',
