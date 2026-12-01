@@ -27,6 +27,8 @@ import {deepCopy} from '@ajf/core/utils';
 
 import {chartToChartJsType} from '../../chart-utils';
 import {AjfTableDataset} from '../../interface/dataset/table-dataset';
+import {AjfDataWidget} from '../../interface/widgets/data-widget';
+import {AjfDataWidgetInstance} from '../../interface/widgets-instances/data-widget-instance';
 import {AjfReportVariable} from '../../interface/reports/report-variable';
 import {AjfWidgetInstance} from '../../interface/widgets-instances/widget-instance';
 import {AjfWidget} from '../../interface/widgets/widget';
@@ -72,6 +74,21 @@ export function widgetToWidgetInstance(
   variables: AjfReportVariable[] = [],
 ): AjfWidgetInstance {
   const wi = createWidgetInstance(widget, context, ts, variables);
+
+  // The header of a data widget (chart, table): evaluated like the text of a text widget, with
+  // TRANSLATE(key, params) at hand for the words around the figures:
+  // "[[TRANSLATE('{{n}} answers', {n: n_answers})]]".
+  const header = widget as Partial<AjfDataWidget>;
+  if (header.title != null || header.subtitle != null) {
+    const dwi = wi as AjfDataWidgetInstance;
+    const headerContext = {...context, TRANSLATE: translateWithParams(ts)};
+    if (header.title != null) {
+      dwi.title = ts.translate(evaluateHtmlText(header.title, headerContext));
+    }
+    if (header.subtitle != null) {
+      dwi.subtitle = ts.translate(evaluateHtmlText(header.subtitle, headerContext));
+    }
+  }
 
   if (isWidgetWithContent(widget) && isWidgetWithContentInstance(wi)) {
     let content: AjfWidgetInstance[] = [];
@@ -326,4 +343,18 @@ export function widgetToWidgetInstance(
     }
   }
   return wi;
+}
+
+/**
+ * Translates a key, filling its `{{param}}` placeholders. They are filled here too, since a key
+ * with no translation comes back from the missing handler as it is, placeholders and all.
+ */
+function translateWithParams(ts: TranslocoService) {
+  return (key: string, params: {[name: string]: unknown} = {}): string => {
+    let res = ts.translate(key, params);
+    for (const name of Object.keys(params)) {
+      res = res.replace(new RegExp(`\\{\\{\\s*${name}\\s*\\}\\}`, 'g'), `${params[name]}`);
+    }
+    return res;
+  };
 }

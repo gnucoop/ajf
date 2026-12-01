@@ -37,6 +37,7 @@ import {deepCopy} from '@ajf/core/utils';
 import {AjfReportContainerInstance} from '../interface/reports-instances/report-container-instance';
 import {AjfReportInstance} from '../interface/reports-instances/report-instance';
 import {AjfChartWidgetInstance} from '../interface/widgets-instances/chart-widget-instance';
+import {AjfDataWidgetInstance} from '../interface/widgets-instances/data-widget-instance';
 import {AjfColumnWidgetInstance} from '../interface/widgets-instances/column-widget-instance';
 import {AjfFormulaWidgetInstance} from '../interface/widgets-instances/formula-widget-instance';
 import {AjfImageWidgetInstance} from '../interface/widgets-instances/image-widget-instance';
@@ -127,13 +128,14 @@ function widgetToPdf(widget: AjfWidgetInstance, images: ImageMap, width: number)
       const chart = widget as AjfChartWidgetInstance;
       const dataUrl = chart.canvasDataUrl == null ? '' : chart.canvasDataUrl();
       if (dataUrl === '') {
-        return {text: '[chart with no attached canvas]'};
+        return withHeader(chart, {text: '[chart with no attached canvas]'});
       }
-      return {image: dataUrl, width, margin: [0, 0, 0, marginBetweenWidgets]};
+      return withHeader(chart, {image: dataUrl, width, margin: [0, 0, 0, marginBetweenWidgets]});
     case AjfWidgetType.Table:
     case AjfWidgetType.DynamicTable:
     case AjfWidgetType.PaginatedTable:
-      return tableToPdf(widget as AjfTableWidgetInstance);
+      const table = widget as AjfTableWidgetInstance;
+      return withHeader(table, tableToPdf(table));
     case AjfWidgetType.Column:
       const cw = widget as AjfColumnWidgetInstance;
       return {stack: cw.content.map(w => widgetToPdf(w, images, width))};
@@ -187,6 +189,23 @@ function imageToPdf(image: AjfImageWidgetInstance, images: ImageMap, width: numb
     alignment = 'right';
   }
   return {image: dataUrl, width, alignment, margin: [0, 0, 0, marginBetweenWidgets]};
+}
+
+/** The title and subtitle of a chart or a table, above it. */
+function withHeader(widget: AjfDataWidgetInstance, content: Content): Content {
+  const header: Content[] = [];
+  if (widget.title) {
+    header.push({text: stripHTML(widget.title).trim(), bold: true, margin: [0, 0, 0, 2]});
+  }
+  if (widget.subtitle) {
+    header.push({
+      text: stripHTML(widget.subtitle).trim(),
+      fontSize: 9,
+      color: '#666666',
+      margin: [0, 0, 0, 6],
+    });
+  }
+  return header.length === 0 ? content : {stack: [...header, content]};
 }
 
 function htmlTextToPdf(htmlText: string): ContentStack {

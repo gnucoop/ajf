@@ -40,6 +40,8 @@
           [widgetType]="instance.widgetType"
           [data]="exportableContent()"
           [enable]="instance.exportable"
+          [title]="instance.title"
+          [subtitle]="instance.subtitle"
         >
           <ajf-table [data]="currentContent" (sortSelected)="sortPaginatedData($event)"></ajf-table>
         </ajf-widget-export>

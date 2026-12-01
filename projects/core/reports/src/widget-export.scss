@@ -1,56 +1,233 @@
+// The header of a chart or a table: its title and, always visible, the download action. It sits
+// above the widget, never over it. This package has no access to the forms' Sass tokens, so the
+// `--ajf-*` custom properties are read with fallbacks (see CLAUDE.md).
 ajf-widget-export {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: inherit;
+
+  .ajf-widget-wrapper {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ajf-widget-body {
+    height: 100%;
+  }
+
+  .ajf-widget-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .ajf-widget-heading {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .ajf-widget-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ajf-text, inherit);
+
+    // A title written as a heading keeps the header's size.
+    > * {
+      margin: 0;
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
+
+  .ajf-widget-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
+
+  .ajf-export-all {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+
+  .ajf-export {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .ajf-export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--ajf-border-strong, color-mix(in srgb, currentColor 25%, transparent));
+    border-radius: 6px;
+    background: var(--ajf-surface, transparent);
+    color: var(--ajf-text, inherit);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible,
+    .ajf-export-open & {
+      border-color: var(--ajf-text, currentColor);
+      background: color-mix(
+        in srgb,
+        var(--ajf-accent, #0f4c5c) 8%,
+        var(--ajf-surface, transparent)
+      );
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ajf-accent, #0f4c5c);
+      outline-offset: 2px;
+    }
+  }
+
+  .ajf-export-icon,
+  .ajf-export-chevron {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+
+  .ajf-export-chevron {
+    transition: transform 120ms ease;
+
+    .ajf-export-open & {
+      transform: rotate(180deg);
+    }
+  }
+
+  // The tooltip, on hover or keyboard focus, while the menu is closed.
+  .ajf-export-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 11;
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: var(--ajf-text, #1c1a17);
+    color: var(--ajf-surface, #ffffff);
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease;
+  }
+
+  .ajf-export:not(.ajf-export-open)
+    .ajf-export-btn:is(:hover, :focus-visible)
+    + .ajf-export-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 300ms;
+  }
+
+  .ajf-export-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+    min-width: 240px;
+    padding: 6px;
+    border: 1px solid var(--ajf-border, color-mix(in srgb, currentColor 15%, transparent));
+    border-radius: 8px;
+    background: var(--ajf-surface, Canvas);
+    color: var(--ajf-text, CanvasText);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  }
+
+  .ajf-export-menu-title {
+    padding: 8px 10px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
+
+  .ajf-export-item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
     width: 100%;
-    height: inherit;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
 
-    .ajf-widget-wrapper {
-        position: relative;
-        height: inherit;
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentColor 7%, transparent);
+      outline: none;
     }
+  }
 
-    .ajf-export-all {
-      position: absolute;
-      right: 0;
+  .ajf-export-badge {
+    min-width: 36px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--ajf-export-badge, currentColor);
+    background: color-mix(in srgb, var(--ajf-export-badge, currentColor) 14%, transparent);
+  }
 
-      button {
-        margin: 0.5em;
-        border: none;
-        color: white;
-        background-color: #4a403f;
-        padding: 7.5px 16px;
-        text-align: center;
-        text-decoration: none;
-        display: inline-block;
-        font-size: 16px;
-        cursor: pointer;
-    }
-    }
+  // One hue per format, overridable by the host.
+  .ajf-export-badge-csv {
+    --ajf-export-badge: var(--ajf-export-csv, var(--ajf-accent-ink, #2d6b7f));
+  }
 
-    .ajf-export-menu {
-        position: absolute;
-        right: 0;
-        top: 20px;
+  .ajf-export-badge-xlsx {
+    --ajf-export-badge: var(--ajf-export-xlsx, #1f7a45);
+  }
 
-        &.ajf-export-menu-overlay {
-            display: none;
-        }
+  .ajf-export-badge-png {
+    --ajf-export-badge: var(--ajf-export-png, #c2571a);
+  }
 
-        button {
-            margin: 0.5em;
-            border: none;
-            color: white;
-            background-color: #4a403f;
-            padding: 7.5px 16px;
-            text-align: center;
-            text-decoration: none;
-            display: inline-block;
-            font-size: 16px;
-            cursor: pointer;
-        }
-    }
+  .ajf-export-ext {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
 
-    .ajf-widget-wrapper.ajf-show-overlay {
-        .ajf-export-menu-overlay {
-            display: block;
-        }
-    }
+  .ajf-export-separator {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--ajf-border, color-mix(in srgb, currentColor 15%, transparent));
+  }
 }

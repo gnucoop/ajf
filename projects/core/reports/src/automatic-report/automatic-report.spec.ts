@@ -24,6 +24,7 @@ import {AjfFieldType, AjfNodeType} from '@ajf/core/forms';
 import {TestBed} from '@angular/core/testing';
 
 import {AjfTranslocoModule, TranslocoService} from '../../../transloco';
+import {AjfChartWidget} from '../interface/widgets/chart-widget';
 import {AjfColumnWidget} from '../interface/widgets/column-widget';
 import {AjfTableWidget} from '../interface/widgets/table-widget';
 import {AjfWidget} from '../interface/widgets/widget';
@@ -104,22 +105,27 @@ describe('automaticReport', () => {
     // Main: title, table, grid; Texts: nothing to show; Children: title, table, grid.
     expect(widgets.map(w => w.widgetType)).toEqual([
       AjfWidgetType.Text,
-      AjfWidgetType.Column,
+      AjfWidgetType.Table,
       AjfWidgetType.Column,
       AjfWidgetType.Text,
-      AjfWidgetType.Column,
+      AjfWidgetType.Table,
       AjfWidgetType.Column,
     ]);
     const grid = widgets[2] as AjfColumnWidget;
     expect(grid.maxColumns).toBe(3);
-    // age, ok, rating, never: a card each; the string field has none.
-    expect(grid.content.length).toBe(4);
+    // age, ok, rating, never: a chart each, titled with its label; the string field has none.
+    expect(grid.content.map(w => w.widgetType)).toEqual(Array(4).fill(AjfWidgetType.Chart));
+    expect(grid.content.map(w => (w as AjfChartWidget).title)).toEqual([
+      'AGE',
+      'OK',
+      'RATING',
+      'NEVER',
+    ]);
   });
 
   it('puts the numeric and range fields in one table with a column per statistic', () => {
-    const card = content()[1] as AjfColumnWidget;
-    const table = card.content[1] as AjfTableWidget;
-    expect(table.widgetType).toBe(AjfWidgetType.Table);
+    const table = content()[1] as AjfTableWidget;
+    expect(table.title).toBe('Numeric fields');
     // header + age + rating + never
     expect(table.dataset.length).toBe(4);
     expect(table.dataset.every(row => row.length === 12)).toBe(true);
@@ -127,14 +133,22 @@ describe('automaticReport', () => {
 
   it('computes the statistics', () => {
     const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
-    const tableOf = (idx: number) =>
-      (instance.content!.content[idx] as AjfColumnWidgetInstance)
-        .content[1] as AjfTableWidgetInstance;
+    const tableOf = (idx: number) => instance.content!.content[idx] as AjfTableWidgetInstance;
     const values = (idx: number) => tableOf(idx).data!.map(row => row.map(c => c.value));
 
     const main = values(1);
     expect(main[0]).toEqual([
-      'Field', 'N', 'Missing', 'Mean', 'Median', 'Mode', 'Std. dev.', 'Min', 'Q1', 'Q3', 'Max',
+      'Field',
+      'N',
+      'Missing',
+      'Mean',
+      'Median',
+      'Mode',
+      'Std. dev.',
+      'Min',
+      'Q1',
+      'Q3',
+      'Max',
       'Sum',
     ]);
     expect(main[1]).toEqual(['AGE', 3, 1, 20, 20, 10, 10, 10, 15, 25, 30, 60]);
@@ -150,12 +164,44 @@ describe('automaticReport', () => {
   it('charts the distribution of a numeric field in 10 bins', () => {
     const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
     const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
-    const card = grid.content[0] as AjfColumnWidgetInstance;
-    const chart = card.content[1] as AjfChartWidgetInstance;
+    const chart = grid.content[0] as AjfChartWidgetInstance;
     expect(chart.data.labels!.length).toBe(10);
     expect(chart.data.datasets![0].data).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 1]);
-    const never = (grid.content[3] as AjfColumnWidgetInstance)
-      .content[1] as AjfChartWidgetInstance;
+    const never = grid.content[3] as AjfChartWidgetInstance;
     expect(never.data.datasets![0].data).toEqual([]);
+  });
+
+  it('heads every chart with its answers and missing answers', () => {
+    const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
+    const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
+    const subtitles = grid.content.map(w => (w as AjfChartWidgetInstance).subtitle);
+    expect(subtitles).toEqual([
+      '3 answers · 1 missing',
+      '3 answers · 1 missing',
+      '2 answers · 2 missing',
+      '0 answers · 4 missing',
+    ]);
+    const children = instance.content!.content[5] as AjfColumnWidgetInstance;
+    expect((children.content[0] as AjfChartWidgetInstance).subtitle).toBe('3 answers · 1 missing');
+  });
+
+  it('translates its words and the counts in the chart headers', () => {
+    ts.setActiveLang('ITA');
+    const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
+    const table = instance.content!.content[1] as AjfTableWidgetInstance;
+    expect(table.title).toBe('Campi numerici');
+    expect(table.data![0].map(c => c.value).slice(0, 6)).toEqual([
+      'Campo',
+      'N',
+      'Mancanti',
+      'Media',
+      'Mediana',
+      'Moda',
+    ]);
+    const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
+    const subtitles = grid.content.map(w => (w as AjfChartWidgetInstance).subtitle);
+    expect(subtitles[0]).toBe('3 risposte · 1 mancante');
+    expect(subtitles[2]).toBe('2 risposte · 2 mancanti');
+    ts.setActiveLang('ENG');
   });
 });

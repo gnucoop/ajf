@@ -39,6 +39,7 @@ import {
 
 import {AjfReportInstance} from '../interface/reports-instances/report-instance';
 import {AjfChartWidgetInstance} from '../interface/widgets-instances/chart-widget-instance';
+import {AjfDataWidgetInstance} from '../interface/widgets-instances/data-widget-instance';
 import {AjfFormulaWidgetInstance} from '../interface/widgets-instances/formula-widget-instance';
 import {AjfImageWidgetInstance} from '../interface/widgets-instances/image-widget-instance';
 import {AjfTableWidgetInstance} from '../interface/widgets-instances/table-widget-instance';
@@ -140,9 +141,14 @@ function widgetToDoc(widget: AjfWidgetInstance, images: ImageMap, width: number)
       const chart = widget as AjfChartWidgetInstance;
       const dataUrl = chart.canvasDataUrl == null ? '' : chart.canvasDataUrl();
       if (dataUrl === '') {
-        return [new Paragraph('[chart with no attached canvas]'), marginBetweenWidgets];
+        return [
+          ...headerToDoc(chart),
+          new Paragraph('[chart with no attached canvas]'),
+          marginBetweenWidgets,
+        ];
       }
       return [
+        ...headerToDoc(chart),
         new Paragraph({
           alignment: AlignmentType.CENTER,
           children: [new ImageRun({data: dataUrl, transformation: chartSize})],
@@ -152,7 +158,8 @@ function widgetToDoc(widget: AjfWidgetInstance, images: ImageMap, width: number)
     case AjfWidgetType.Table:
     case AjfWidgetType.DynamicTable:
     case AjfWidgetType.PaginatedTable:
-      return [tableToDoc(widget as AjfTableWidgetInstance, width), marginBetweenWidgets];
+      const table = widget as AjfTableWidgetInstance;
+      return [...headerToDoc(table), tableToDoc(table, width), marginBetweenWidgets];
     case AjfWidgetType.Formula:
       return [new Paragraph((widget as AjfFormulaWidgetInstance).formula), marginBetweenWidgets];
     default:
@@ -181,6 +188,26 @@ function imageToDoc(image: AjfImageWidgetInstance, images: ImageMap): Paragraph 
     data: Uint8Array.from(atob(base64), c => c.charCodeAt(0)),
     transformation: imageSize(styles),
   })]});
+}
+
+/** The title and subtitle of a chart or a table, above it. */
+function headerToDoc(widget: AjfDataWidgetInstance): Paragraph[] {
+  const header: Paragraph[] = [];
+  if (widget.title) {
+    header.push(
+      new Paragraph({children: [new TextRun({text: stripHTML(widget.title).trim(), bold: true})]}),
+    );
+  }
+  if (widget.subtitle) {
+    header.push(
+      new Paragraph({
+        children: [
+          new TextRun({text: stripHTML(widget.subtitle).trim(), size: 18, color: '666666'}),
+        ],
+      }),
+    );
+  }
+  return header;
 }
 
 function htmlTextToDoc(htmlText: string): Paragraph[] {

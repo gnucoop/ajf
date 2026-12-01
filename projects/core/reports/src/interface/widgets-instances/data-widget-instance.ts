@@ -26,4 +26,8 @@ import {AjfBaseWidgetInstance} from './base-widget-instance';
 export interface AjfDataWidgetInstance extends AjfBaseWidgetInstance {
   widget: AjfDataWidget;
   dataset: any;
+  /** The evaluated `title` of the widget. */
+  title?: string;
+  /** The evaluated `subtitle` of the widget. */
+  subtitle?: string;
 }

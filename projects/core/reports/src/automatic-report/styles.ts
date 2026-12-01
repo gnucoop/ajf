@@ -27,24 +27,15 @@ export const slideTitleStyle: AjfStyles = {
   display: 'block',
   marginTop: '30px',
 };
-/** The title above a group of widgets of a slide, such as the numeric fields table. */
-export const sectionTitleStyle: AjfStyles = {
-  width: '100%',
-  display: 'block',
-};
-/** A bordered box around a table or a chart and its title. */
+/** A bordered box around a table or a chart and its header. */
 export const cardStyle: AjfStyles = {
   display: 'block',
   boxSizing: 'border-box',
-  padding: '12px 16px',
+  padding: '16px',
   marginBottom: '16px',
   border: '1px solid var(--ajf-border, rgb(128 128 128 / 30%))',
   borderRadius: '8px',
   minWidth: '0',
-};
-export const cardTitleStyle: AjfStyles = {
-  width: '100%',
-  display: 'block',
 };
 export const chartStyle: AjfStyles = {
   width: '100%',

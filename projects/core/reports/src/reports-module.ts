@@ -20,6 +20,7 @@
  *
  */
 
+import {AjfTranslocoModule} from '@ajf/core/transloco';
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
 
@@ -35,7 +36,7 @@ import {AjfWidgetHost} from './widget-host';
     AjfWidgetHost,
     AjfWidgetExport,
   ],
-  imports: [CommonModule],
+  imports: [CommonModule, AjfTranslocoModule],
   exports: [AjfGetColumnContentPipe, AjfReportStringIdentifierPipe, AjfWidgetHost, AjfWidgetExport],
 })
 export class AjfReportsModule {}

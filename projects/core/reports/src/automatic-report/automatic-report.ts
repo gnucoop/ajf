@@ -47,9 +47,7 @@ import {
   backgroundColor,
   booleanColors,
   cardStyle,
-  cardTitleStyle,
   chartStyle,
-  sectionTitleStyle,
   slideTitleStyle,
   statsCellStyle,
   statsHeaderStyle,
@@ -63,10 +61,15 @@ const HISTOGRAM_BINS = 10;
 /** At most this many charts share a row (fewer on narrow screens, see AjfColumnWidget). */
 const MAX_CHARTS_PER_ROW = 3;
 
-const chartOptions = () => ({
+const chartOptions = (type: AjfChartType) => ({
   responsive: true,
   maintainAspectRatio: true,
   legend: {display: true, position: 'bottom' as const},
+  // Counts: a bar starts from zero, or a short bar reads as nothing at all. Not for a pie,
+  // which Chart.js would otherwise draw axes around.
+  ...(type === AjfChartType.Bar
+    ? {scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]}}
+    : {}),
 });
 
 /**
@@ -81,11 +84,7 @@ const statsColumns: {
   {label: 'N', value: (_n, _c, answered) => answered},
   {
     label: 'Missing',
-    value: (_n, countFunc, answered) =>
-      countFunc === 'COUNT_REPS'
-        ? // COUNT_REPS also counts every main form: subtract them to count repetitions only.
-          `COUNT_REPS(dataset) - COUNT_FORMS(dataset) - ${answered}`
-        : `COUNT_FORMS(dataset) - ${answered}`,
+    value: (_n, countFunc, answered) => missing(countFunc, answered),
   },
   {label: 'Mean', value: n => stat(`MEAN(dataset, "${n}")`), highlight: true},
   {label: 'Median', value: n => stat(`MEDIAN(dataset, "${n}")`), highlight: true},
@@ -97,6 +96,36 @@ const statsColumns: {
   {label: 'Max', value: n => stat(`MAX(dataset, "${n}")`)},
   {label: 'Sum', value: n => stat(`SUM(dataset, "${n}")`)},
 ];
+
+/** The expression counting the answers to a field. */
+function answered(field: AjfField, countFunc: string): string {
+  return `${countFunc}(dataset, f => f.${field.name} != null)`;
+}
+
+/** The expression counting the forms (or repetitions) that leave a field unanswered. */
+function missing(countFunc: string, answeredExpr: string): string {
+  return countFunc === 'COUNT_REPS'
+    ? // COUNT_REPS also counts every main form: subtract them to count repetitions only.
+      `COUNT_REPS(dataset) - COUNT_FORMS(dataset) - ${answeredExpr}`
+    : `COUNT_FORMS(dataset) - ${answeredExpr}`;
+}
+
+/**
+ * A count and its noun, translated, singular or plural: "807 risposte". The count is computed
+ * once and handed to TRANSLATE (see widgetToWidgetInstance), which fills `{{n}}`.
+ */
+function countPhrase(countExpr: string, one: string, other: string): string {
+  return `[[(n => TRANSLATE(n === 1 ? '${one}' : '${other}', {n}))(${countExpr})]]`;
+}
+
+/** A field label as html text: escaped, and kept out of reach of `[[ ]]` expressions. */
+function labelHtml(field: AjfField): string {
+  return (field.label || field.name)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\[\[/g, '[&#8203;[');
+}
 
 /**
  * Rounds a statistic to 2 decimals, showing a dash when it is undefined (no values: NaN for
@@ -130,35 +159,25 @@ function createNumericStatsWidget(fields: AjfField[], countFunc: string): AjfWid
     ),
   ];
   const rows = fields.map(field => {
-    const answered = `${countFunc}(dataset, f => f.${field.name} != null)`;
+    const answeredExpr = answered(field, countFunc);
     return [
       tableCell(JSON.stringify(field.label || field.name), statsLabelStyle),
       ...statsColumns.map(c =>
         tableCell(
-          c.value(field.name, countFunc, answered),
+          c.value(field.name, countFunc, answeredExpr),
           c.highlight ? {...statsHighlightStyle, fontWeight: 600} : {},
         ),
       ),
     ];
   });
   return createWidget({
-    widgetType: AjfWidgetType.Column,
-    content: [
-      createWidget({
-        widgetType: AjfWidgetType.Text,
-        htmlText: '<h4>Numeric fields</h4>',
-        styles: sectionTitleStyle,
-      }),
-      createWidget({
-        widgetType: AjfWidgetType.Table,
-        cellStyles: statsCellStyle,
-        dataset: [header, ...rows],
-        exportable: true,
-        styles: {width: '100%'},
-      } as Partial<AjfTableWidget> as AjfWidgetCreate),
-    ],
+    widgetType: AjfWidgetType.Table,
+    title: 'Numeric fields',
+    cellStyles: statsCellStyle,
+    dataset: [header, ...rows],
+    exportable: true,
     styles: {...cardStyle, width: '100%'},
-  });
+  } as Partial<AjfTableWidget> as AjfWidgetCreate);
 }
 
 /**
@@ -178,7 +197,7 @@ function createHistogramWidget(field: AjfField): AjfWidget {
         options: {backgroundColor: backgroundColor[0]},
       } as Partial<AjfDataset>),
     ],
-    options: {...chartOptions(), legend: {display: false}},
+    options: {...chartOptions(AjfChartType.Bar), legend: {display: false}},
     // Keep the bins in order: by default the chart sorts bars by value.
     mainDataNumberThreshold: 0,
     styles: chartStyle,
@@ -202,7 +221,7 @@ function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
         options: {backgroundColor: booleanColors},
       } as Partial<AjfDataset>),
     ],
-    options: chartOptions(),
+    options: chartOptions(AjfChartType.Pie),
     // Keep true and false in order: sorting the slices by value would leave the colours behind.
     mainDataNumberThreshold: 0,
     styles: chartStyle,
@@ -232,7 +251,7 @@ function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: 
     type: AjfChartType.Bar,
     labels: {formula: `[]`},
     dataset,
-    options: chartOptions(),
+    options: chartOptions(AjfChartType.Bar),
     styles: chartStyle,
     exportable: true,
   });
@@ -282,7 +301,7 @@ function createSingleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: st
     type: chartType,
     labels,
     dataset,
-    options: chartOptions(),
+    options: chartOptions(chartType),
     styles: chartStyle,
     exportable: true,
   });
@@ -317,7 +336,7 @@ function createRangeWidget(field: AjfRangeField, countFunc: string): AjfWidget {
     type: AjfChartType.Bar,
     labels,
     dataset,
-    options: chartOptions(),
+    options: chartOptions(AjfChartType.Bar),
     // Keep the values in order, from start to end, rather than sorted by count.
     mainDataNumberThreshold: 0,
     styles: chartStyle,
@@ -345,22 +364,22 @@ function createFieldChart(field: AjfField, countFunc: string): AjfWidget | null 
 }
 
 /**
- * A grid cell: the field title, with its number of answers, above its chart. The grid hides
- * the card when the chart has nothing to draw.
+ * A grid cell: the chart, in a card whose header holds the field label, how many answered and
+ * how many did not, and the download action. The grid hides the card when the chart has nothing
+ * to draw.
  */
 function createChartCard(field: AjfField, chart: AjfWidget, countFunc: string): AjfWidget {
-  return createWidget({
-    widgetType: AjfWidgetType.Column,
-    styles: cardStyle,
-    content: [
-      createWidget({
-        widgetType: AjfWidgetType.Text,
-        htmlText: `<h4>${field.label} - [[${countFunc}(dataset, f => f.${field.name} != null)]] answers</h4>`,
-        styles: cardTitleStyle,
-      }),
-      chart,
-    ],
-  });
+  const answeredExpr = answered(field, countFunc);
+  return {
+    ...chart,
+    title: labelHtml(field),
+    subtitle: `${countPhrase(answeredExpr, '{{n}} answer', '{{n}} answers')} · ${countPhrase(
+      missing(countFunc, answeredExpr),
+      '{{n}} missing value',
+      '{{n}} missing values',
+    )}`,
+    styles: {...chart.styles, ...cardStyle},
+  } as AjfWidget;
 }
 
 function isNumericField(field: AjfField): boolean {

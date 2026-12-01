@@ -21,7 +21,15 @@
  */
 
 import {AjfTableCell} from '@ajf/core/table';
-import {ChangeDetectionStrategy, Component, Input, ViewEncapsulation} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  ViewEncapsulation,
+} from '@angular/core';
 import {ChartData} from 'chart.js';
 import {format} from 'date-fns';
 import {utils, WorkBook, WorkSheet, writeFile} from 'xlsx';
@@ -228,6 +236,8 @@ function exportAllWidgets(
   return false;
 }
 
+let nextId = 0;
+
 @Component({
   selector: 'ajf-widget-export',
   templateUrl: 'widget-export.html',
@@ -240,10 +250,24 @@ export class AjfWidgetExport {
   @Input() widgetType: AjfWidgetType | undefined;
   @Input() data: ChartData | AjfTableCell[][] | undefined;
   @Input() widgets: AjfWidgetInstance[] | undefined;
+  /**
+   * @deprecated The download action is always visible now, in the widget header.
+   * @breaking-change 23.0.0
+   */
   @Input() overlay = true;
   @Input() enable = false;
+  /** The widget title, shown in the header next to the download action (html). */
+  @Input() title: string | undefined;
+  /** A muted line under the title (html). */
+  @Input() subtitle: string | undefined;
 
-  showOverlay = false;
+  menuOpen = false;
+  readonly tooltipId = `ajf-export-tooltip-${nextId++}`;
+
+  /** A chart can also be downloaded as the picture of its canvas. */
+  get canExportImage(): boolean {
+    return this.widgetType === AjfWidgetType.Chart;
+  }
 
   private static _iconsMap: {[html: string]: string} = {};
 
@@ -254,7 +278,90 @@ export class AjfWidgetExport {
     AjfWidgetExport._iconsMap = {...AjfWidgetExport._iconsMap, ...icons};
   }
 
-  constructor() {}
+  constructor(private _el: ElementRef<HTMLElement>, private _cdr: ChangeDetectorRef) {}
+
+  toggleMenu(): void {
+    this.menuOpen ? this.closeMenu(false) : this._openMenu();
+  }
+
+  closeMenu(focusTrigger = true): void {
+    if (!this.menuOpen) {
+      return;
+    }
+    this.menuOpen = false;
+    this._cdr.markForCheck();
+    if (focusTrigger) {
+      this._trigger()?.focus();
+    }
+  }
+
+  /** Escape closes the menu; the arrow keys move between its items. */
+  onKeydown(event: KeyboardEvent): void {
+    if (!this.menuOpen) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeMenu();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return;
+    }
+    event.preventDefault();
+    const items = this._items();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const next = current < 0 ? 0 : (current + step + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.menuOpen && !this._el.nativeElement.contains(event.target as Node)) {
+      this.closeMenu(false);
+    }
+  }
+
+  /**
+   * Downloads the chart as a PNG, on a white background: the canvas itself is transparent,
+   * which a picture viewer shows as black.
+   */
+  exportImage(): void {
+    this.closeMenu();
+    const canvas = this._el.nativeElement.querySelector('canvas');
+    if (canvas == null) {
+      return;
+    }
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const ctx = out.getContext('2d');
+    if (ctx == null) {
+      return;
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(canvas, 0, 0);
+    const link = document.createElement('a');
+    link.href = out.toDataURL('image/png');
+    link.download = `${this._fileName()}.png`;
+    link.click();
+  }
+
+  private _openMenu(): void {
+    this.menuOpen = true;
+    this._cdr.detectChanges();
+    this._items()[0]?.focus();
+  }
+
+  private _trigger(): HTMLElement | null {
+    return this._el.nativeElement.querySelector('.ajf-export-btn[aria-haspopup]');
+  }
+
+  private _items(): HTMLElement[] {
+    return Array.from(this._el.nativeElement.querySelectorAll<HTMLElement>('.ajf-export-item'));
+  }
 
   /**
    * Export widget data in CSV format
@@ -285,16 +392,18 @@ export class AjfWidgetExport {
    * Export widget data in CSV or Xlsx format
    */
   export(bookType: 'csv' | 'xlsx'): void {
+    this.closeMenu();
     if (this.widgetType == null) {
       return;
     }
-    const sheetName = this._buildTitle(this.widgetType);
+    // A sheet name is at most 31 characters long.
+    const sheetName = this._buildTitle(this.widgetType).slice(0, 31);
     const sheets: {[sheet: string]: WorkSheet} = {};
     sheets[sheetName] = utils.aoa_to_sheet(
       buildXlsxData(this.widgetType, this.data, AjfWidgetExport._iconsMap),
     );
     const workBook: WorkBook = {Sheets: sheets, SheetNames: [sheetName]};
-    writeFile(workBook, `${sheetName}.${bookType}`, {
+    writeFile(workBook, `${this._fileName()}.${bookType}`, {
       bookType,
       type: 'array',
     });
@@ -302,5 +411,19 @@ export class AjfWidgetExport {
 
   private _buildTitle(widgetType: AjfWidgetType): string {
     return `${AjfWidgetType[widgetType]} ${format(new Date(), `yyyy-MM-dd`)}`;
+  }
+
+  /** The widget title, as plain text fit for a file name, and the date. */
+  private _fileName(): string {
+    const date = format(new Date(), `yyyy-MM-dd`);
+    // Parsed, not set as innerHTML: a parsed document runs no scripts and loads no images.
+    const text = new DOMParser().parseFromString(this.title ?? '', 'text/html').body.textContent;
+    const title = (text ?? '')
+      .replace(/[\\/:*?"<>|\n\r\t]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    const name = title || (this.widgetType != null ? AjfWidgetType[this.widgetType] : 'widget');
+    return `${name} ${date}`;
   }
 }

@@ -25,4 +25,11 @@ import {AjfBaseWidget} from './base-widget';
 
 export interface AjfDataWidget extends AjfBaseWidget {
   dataset: AjfDataset[] | AjfDataset[][];
+  /**
+   * Shown in the widget header, next to the download action. Text with expressions
+   * between double square brackets, as a text widget: "Answers: [[n_answers]]".
+   */
+  title?: string;
+  /** A second, muted line under the title, in the same format. */
+  subtitle?: string;
 }

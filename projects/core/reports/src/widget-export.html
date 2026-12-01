@@ -1,41 +1,72 @@
-<div
-  class="ajf-widget-wrapper"
-  (mouseenter)="showOverlay = true"
-  (mouseleave)="showOverlay = false"
-  [class.ajf-show-overlay]="showOverlay"
->
-  <ng-content></ng-content>
-  @if (enable) {
-    @if (widgets) {
-      <div class="ajf-export-all">
-        <button (click)="exportAll()">EXPORT XLSX</button>
-      </div>
-    } @else {
-      @if (!widgets) {
-        <div class="ajf-export-menu" [class.ajf-export-menu-overlay]="overlay">
-          <button (click)="export('csv')">CSV</button>
-          <button (click)="export('xlsx')">XLSX</button>
-        </div>
-      } @else {
-        <ng-template [ngTemplateOutlet]="single"></ng-template>
+@if (enable && widgets) {
+  <div class="ajf-export-all">
+    <button type="button" class="ajf-export-btn" (click)="exportAll()">
+      <svg class="ajf-export-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 2v8m0 0 3.5-3.5M8 10 4.5 6.5M2.5 13.5h11" />
+      </svg>
+      <span>{{ 'Download all' | transloco }} (XLSX)</span>
+    </button>
+  </div>
+}
+@if (title || subtitle || (enable && !widgets)) {
+  <div class="ajf-widget-header">
+    <div class="ajf-widget-heading">
+      @if (title) {
+        <div class="ajf-widget-title" [innerHTML]="title"></div>
       }
-    }
-    <ng-template #single>
-      @if (!widgets) {
-        <div class="ajf-export-menu" [class.ajf-export-menu-overlay]="overlay">
-          <button (click)="export('csv')">CSV</button>
-          <button (click)="export('xlsx')">XLSX</button>
-        </div>
-      } @else {
-        @if (!widgets) {
-          <div class="ajf-export-menu" [class.ajf-export-menu-overlay]="overlay">
-            <button (click)="export('csv')">CSV</button>
-            <button (click)="export('xlsx')">XLSX</button>
+      @if (subtitle) {
+        <div class="ajf-widget-subtitle" [innerHTML]="subtitle"></div>
+      }
+    </div>
+    @if (enable && !widgets) {
+      <div class="ajf-export" [class.ajf-export-open]="menuOpen" (keydown)="onKeydown($event)">
+        <button
+          type="button"
+          class="ajf-export-btn"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuOpen"
+          [attr.aria-describedby]="tooltipId"
+          (click)="toggleMenu()"
+        >
+          <svg class="ajf-export-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 2v8m0 0 3.5-3.5M8 10 4.5 6.5M2.5 13.5h11" />
+          </svg>
+          <span>{{ 'Download' | transloco }}</span>
+          <svg class="ajf-export-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+          </svg>
+        </button>
+        <span class="ajf-export-tooltip" role="tooltip" [id]="tooltipId">
+          {{ 'Download the data of this widget' | transloco }}
+        </span>
+        @if (menuOpen) {
+          <div class="ajf-export-menu" role="menu">
+            <div class="ajf-export-menu-title">{{ 'Download data' | transloco }}</div>
+            <button type="button" role="menuitem" class="ajf-export-item" (click)="export('csv')">
+              <span class="ajf-export-badge ajf-export-badge-csv">CSV</span>
+              <span class="ajf-export-label">CSV</span>
+              <span class="ajf-export-ext">.csv</span>
+            </button>
+            <button type="button" role="menuitem" class="ajf-export-item" (click)="export('xlsx')">
+              <span class="ajf-export-badge ajf-export-badge-xlsx">XLSX</span>
+              <span class="ajf-export-label">Excel</span>
+              <span class="ajf-export-ext">.xlsx</span>
+            </button>
+            @if (canExportImage) {
+              <div class="ajf-export-separator" role="separator"></div>
+              <button type="button" role="menuitem" class="ajf-export-item" (click)="exportImage()">
+                <span class="ajf-export-badge ajf-export-badge-png">PNG</span>
+                <span class="ajf-export-label">{{ 'Chart image' | transloco }}</span>
+                <span class="ajf-export-ext">.png</span>
+              </button>
+            }
           </div>
-        } @else {
-          <ng-template [ngTemplateOutlet]="single"></ng-template>
         }
-      }
-    </ng-template>
-  }
+      </div>
+    }
+  </div>
+}
+<!-- ajf-chart sizes itself from its grandparent: the wrapper, which the header is not in. -->
+<div class="ajf-widget-wrapper">
+  <div class="ajf-widget-body"><ng-content></ng-content></div>
 </div>
