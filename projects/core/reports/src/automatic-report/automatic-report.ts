@@ -311,20 +311,25 @@ function createSingleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: st
 
 /** The distribution of a range field: one bar per value, from start to end. */
 function createRangeWidget(field: AjfRangeField, countFunc: string): AjfWidget {
-  const end = field.end ?? 11;
-  const start = field.start ?? 1;
+  const end = Number(field.end ?? 11);
+  const start = Number(field.start ?? 1);
   const choices: number[] = [];
   for (let i = start; i <= end; i++) {
     choices.push(i);
   }
 
-  const labels = {formula: `[${JSON.stringify(field.label)}]`};
+  // One unlabelled category: the field label is in the chart header already, and Chart.js
+  // would print it again under the bars.
+  const labels = {formula: `['']`};
+  // Compared as numbers: a stored answer may be the text "3".
+  const v = `f.${field.name}`;
+  const isValue = (n: number) => `${v} != null && ${v} !== '' && Number(${v}) === ${n}`;
   const dataset: AjfDataset[] = choices.map((_, index) =>
     createDataset({
       label: `${index + start}`,
       formula: [
         createFormula({
-          formula: `[${countFunc}(dataset, f => f.${field.name} === ${index + start})]`,
+          formula: `[${countFunc}(dataset, f => ${isValue(index + start)})]`,
         }),
       ],
       options: {

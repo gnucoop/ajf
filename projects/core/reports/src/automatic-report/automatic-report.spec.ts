@@ -204,4 +204,18 @@ describe('automaticReport', () => {
     expect(subtitles[2]).toBe('2 risposte · 2 mancanti');
     ts.setActiveLang('ENG');
   });
+
+  it('counts range answers stored as text, with no label under the bars', () => {
+    const textForms = [{rating: '3'}, {rating: '3'}, {rating: 5}, {rating: ''}, {rating: null}];
+    const instance = createReportInstance(
+      AjfReportSerializer.fromJson(report()),
+      {forms: textForms},
+      ts,
+    );
+    const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
+    const rating = grid.content[2] as AjfChartWidgetInstance;
+    // One dataset per value, 1 to 5.
+    expect(rating.data.datasets!.map(ds => ds.data![0])).toEqual([0, 0, 2, 0, 1]);
+    expect(rating.data.labels).toEqual(['']);
+  });
 });
