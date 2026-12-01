@@ -214,10 +214,10 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         ...deepCopy((<any>this._chart).options),
         ...deepCopy(this.options || {}),
       };
-      this._chart.data = {
+      this._chart.data = this._resolveColors({
         ...deepCopy(this._chart.data),
         ...deepCopy(this.data),
-      };
+      });
       this._chart.update();
     }
   }
@@ -253,10 +253,66 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         const ctx = this._chartCanvasElement!.getContext('2d') as CanvasRenderingContext2D;
         this._chart = new Chart(ctx, {
           type: this.chartType,
-          data: this._fixData(this.data),
+          data: this._resolveColors(this._fixData(this.data)),
           options: this.options,
         });
       }
     }
+  }
+
+  /**
+   * Chart.js paints on a canvas, which cannot read CSS: a dataset colour written as a CSS
+   * expression (`var(--ajf-chart-1, #205475)`, `color-mix(...)`) is resolved here, against the
+   * custom properties in scope at this element, so a chart follows the host's theme.
+   * Plain colours are passed through untouched.
+   */
+  private _resolveColors(data: ChartData): ChartData {
+    const datasets = data.datasets;
+    if (datasets == null || datasets.length === 0) {
+      return data;
+    }
+    const host: HTMLElement = this._el.nativeElement;
+    const cache = new Map<string, string>();
+    let probe: HTMLElement | null = null;
+    const resolve = (value: unknown): unknown => {
+      if (typeof value !== 'string' || !/\b(var|color-mix)\(/.test(value)) {
+        return value;
+      }
+      let resolved = cache.get(value);
+      if (resolved == null) {
+        if (probe == null) {
+          probe = this._renderer.createElement('span');
+          this._renderer.setStyle(probe, 'display', 'none');
+          this._renderer.appendChild(host, probe);
+        }
+        probe!.style.color = '';
+        probe!.style.color = value;
+        resolved = getComputedStyle(probe!).color || value;
+        cache.set(value, resolved);
+      }
+      return resolved;
+    };
+    const colorKeys = [
+      'backgroundColor',
+      'borderColor',
+      'hoverBackgroundColor',
+      'hoverBorderColor',
+      'pointBackgroundColor',
+      'pointBorderColor',
+    ];
+    const resolvedDatasets = datasets.map(ds => {
+      const res: any = {...ds};
+      for (const key of colorKeys) {
+        const value = res[key];
+        if (value != null) {
+          res[key] = Array.isArray(value) ? value.map(resolve) : resolve(value);
+        }
+      }
+      return res;
+    });
+    if (probe != null) {
+      this._renderer.removeChild(host, probe);
+    }
+    return {...data, datasets: resolvedDatasets};
   }
 }

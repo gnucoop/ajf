@@ -73,16 +73,29 @@ export const statsHighlightStyle: AjfStyles = {
   backgroundColor: 'color-mix(in srgb, var(--ajf-accent, #0f4c5c) 10%, transparent)',
   textAlign: 'center',
 };
-const bgColor = [
-  'rgba(54, 162, 235, 0.6)', // blue
-  'rgba(255, 99, 132, 0.6)', // red
-  'rgba(255, 159, 64, 0.6)', // orange
-  'rgba(255, 205, 86, 0.6)', // yellow
-  'rgba(75, 192, 192, 0.6)', // green
-  'rgba(153, 102, 255, 0.6)', // purple
-  'rgba(201, 203, 207, 0.6)' // grey
+/**
+ * The chart series colours, as CSS custom properties: a host sets `--ajf-chart-1` ...
+ * `--ajf-chart-10` to its own palette (dino maps its theme onto them), and ajf-chart resolves
+ * them when it draws. The fallbacks are a blue-led mix built on dino's default theme: its
+ * primary (through `--ajf-accent`, which a themed host already sets), accent and warn, then
+ * muted complementary hues that keep many categories apart.
+ */
+const chartPalette = [
+  'var(--ajf-chart-1, var(--ajf-accent, #205475))', // primary blue
+  'var(--ajf-chart-2, #43608b)', // slate blue
+  'var(--ajf-chart-3, #9173aa)', // violet
+  'var(--ajf-chart-4, #3e8e8a)', // teal
+  'var(--ajf-chart-5, #d29a3c)', // amber
+  'var(--ajf-chart-6, #c0677a)', // rose
+  'var(--ajf-chart-7, #6b9a4e)', // green
+  'var(--ajf-chart-8, #7fa6c8)', // sky
+  'var(--ajf-chart-9, #a6855f)', // sand
+  'var(--ajf-chart-10, #8a8f98)', // grey
 ];
+/** Series colours, cycling through the palette. */
 export const backgroundColor: string[] = [];
 for (let i = 0; i < 10; i++) {
-  backgroundColor.push(...bgColor);
+  backgroundColor.push(...chartPalette);
 }
+/** True and false: the primary and a contrasting rose. */
+export const booleanColors = [chartPalette[0], chartPalette[5]];

@@ -45,6 +45,7 @@ import {createReportContainer} from '../utils/reports/create-report-container';
 import {AjfWidgetCreate, createWidget} from '../utils/widgets/create-widget';
 import {
   backgroundColor,
+  booleanColors,
   cardStyle,
   cardTitleStyle,
   chartStyle,
@@ -198,10 +199,12 @@ function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
             formula: `[${countFunc}(dataset, f => f.${field.name} === true), ${countFunc}(dataset, f => f.${field.name} === false)]`,
           }),
         ],
-        options: {backgroundColor: [backgroundColor[4], backgroundColor[1]]}, // green, red
+        options: {backgroundColor: booleanColors},
       } as Partial<AjfDataset>),
     ],
     options: chartOptions(),
+    // Keep true and false in order: sorting the slices by value would leave the colours behind.
+    mainDataNumberThreshold: 0,
     styles: chartStyle,
     exportable: true,
   });
