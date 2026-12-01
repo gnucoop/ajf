@@ -242,6 +242,7 @@ export const ESP: Translation = {
   '{{n}} missing values': '{{n}} faltantes',
   'answers': 'respuestas',
   'Other': 'Otros',
+  'Section {{n}}': 'Sección {{n}}',
   'more than one answer allowed': 'se admite más de una respuesta',
   'mean {{n}}': 'media {{n}}',
 };

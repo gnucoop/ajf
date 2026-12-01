@@ -242,6 +242,7 @@ export const UKR: Translation = {
   '{{n}} missing values': '{{n}} пропущено',
   'answers': 'відповідей',
   'Other': 'Інше',
+  'Section {{n}}': 'Розділ {{n}}',
   'more than one answer allowed': 'можна обрати кілька відповідей',
   'mean {{n}}': 'середнє {{n}}',
 };

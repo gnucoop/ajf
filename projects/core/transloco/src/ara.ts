@@ -240,6 +240,7 @@ export const ARA: Translation = {
   '{{n}} missing values': '{{n}} مفقودة',
   'answers': 'إجابات',
   'Other': 'أخرى',
+  'Section {{n}}': 'القسم {{n}}',
   'more than one answer allowed': 'يُسمح بأكثر من إجابة',
   'mean {{n}}': 'المتوسط {{n}}',
 };

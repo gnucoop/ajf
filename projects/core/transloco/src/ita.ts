@@ -243,6 +243,7 @@ export const ITA: Translation = {
   '{{n}} missing values': '{{n}} mancanti',
   'answers': 'risposte',
   'Other': 'Altro',
+  'Section {{n}}': 'Sezione {{n}}',
   'more than one answer allowed': 'più risposte possibili',
   'mean {{n}}': 'media {{n}}',
 };

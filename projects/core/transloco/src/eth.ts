@@ -240,6 +240,7 @@ export const ETH: Translation = {
   '{{n}} missing values': '{{n}} የጎደሉ',
   'answers': 'መልሶች',
   'Other': 'ሌላ',
+  'Section {{n}}': 'ክፍል {{n}}',
   'more than one answer allowed': 'ከአንድ በላይ መልስ ይፈቀዳል',
   'mean {{n}}': 'አማካይ {{n}}',
 };

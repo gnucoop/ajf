@@ -242,6 +242,7 @@ export const FRA: Translation = {
   '{{n}} missing values': '{{n}} manquantes',
   'answers': 'réponses',
   'Other': 'Autres',
+  'Section {{n}}': 'Section {{n}}',
   'more than one answer allowed': 'plusieurs réponses possibles',
   'mean {{n}}': 'moyenne {{n}}',
 };

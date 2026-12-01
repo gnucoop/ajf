@@ -34,6 +34,7 @@ import {ChartData} from 'chart.js';
 import {format} from 'date-fns';
 import {utils, WorkBook, WorkSheet, writeFile} from 'xlsx';
 import {AjfReportInstance} from './interface/reports-instances/report-instance';
+import {AjfFigureTitle, splitFigureTitle} from './report-headings';
 import {AjfChartWidgetInstance} from './interface/widgets-instances/chart-widget-instance';
 import {AjfColumnWidgetInstance} from './interface/widgets-instances/column-widget-instance';
 import {AjfLayoutWidgetInstance} from './interface/widgets-instances/layout-widget-instance';
@@ -260,6 +261,20 @@ export class AjfWidgetExport {
   @Input() title: string | undefined;
   /** A muted line under the title (html). */
   @Input() subtitle: string | undefined;
+
+  /**
+   * The title split into its figure label and the rest: "Figura 1. Percentuale …" shows
+   * "FIGURA 1" above "Percentuale …". Computed once per title.
+   */
+  get figure(): AjfFigureTitle {
+    if (this._figure == null || this._figureFor !== this.title) {
+      this._figure = splitFigureTitle(this.title ?? '');
+      this._figureFor = this.title;
+    }
+    return this._figure;
+  }
+  private _figure?: AjfFigureTitle;
+  private _figureFor?: string;
 
   menuOpen = false;
   readonly tooltipId = `ajf-export-tooltip-${nextId++}`;

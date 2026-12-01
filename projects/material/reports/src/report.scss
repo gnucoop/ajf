@@ -7,51 +7,124 @@ ajf-report {
 
   width: 100%;
 
-  h1, h2, h3, h4, h5, h6, p {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p {
     padding: 0;
     margin: 0;
   }
 
-  // Section titles written in a text widget (an html sheet, an automatic report's slide):
-  // typography and a rule, no box, in the theme's colours so they read on light and dark.
+  // The text of a report (an html sheet, an automatic report's slide titles): a typographic
+  // hierarchy, no boxes, in the theme's colours so it reads on light and dark. The numbers and
+  // figure labels are split out of the headings by `structureReportHeadings`.
   // Under .ajf-text-container, to outweigh ajf-text's own `margin: 0` (core/text/src/text.scss).
   ajf-text-widget .ajf-text-container {
+    color: var(--ajf-text, inherit);
+    font-size: 14px;
+    line-height: 22px;
+
     h1,
     h2,
-    h3 {
+    h3,
+    h4 {
       color: var(--ajf-text, inherit);
-      font-weight: 600;
-      line-height: 1.3;
       overflow-wrap: anywhere;
+      text-wrap: balance;
     }
 
+    // The page: 30/38, bold, its number in the accent.
     h1 {
-      font-size: 1.5rem;
-      letter-spacing: -0.01em;
-      padding-bottom: 8px;
-      border-bottom: 2px solid var(--ajf-accent, #0f4c5c);
+      font-size: 30px;
+      line-height: 38px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+
+      .ajf-heading-number {
+        color: var(--ajf-accent, #0f4c5c);
+      }
     }
 
+    // A section: 22/30, bold, under its "Section 1" label, with a rule.
     h2 {
-      font-size: 1.25rem;
-      padding-bottom: 6px;
+      font-size: 22px;
+      line-height: 30px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--ajf-border, rgb(128 128 128 / 30%));
     }
 
+    // A subsection: 18/26, its number in mono.
     h3 {
-      font-size: 1.0625rem;
+      font-size: 18px;
+      line-height: 26px;
+      font-weight: 500;
+
+      .ajf-heading-number {
+        font-family: var(--ajf-font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+        font-size: 0.9em;
+        font-weight: 400;
+        color: var(--ajf-text-muted, color-mix(in srgb, currentColor 70%, transparent));
+      }
+    }
+
+    // A figure: 16/24, under its "Figura 1" label.
+    h4 {
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 500;
+    }
+
+    .ajf-heading-eyebrow {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h2 .ajf-heading-eyebrow {
+      color: var(--ajf-accent, #0f4c5c);
+    }
+
+    h4 .ajf-heading-eyebrow {
+      color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+    }
+
+    // A note or a source: 12/18, muted.
+    small,
+    .ajf-note {
+      display: inline-block;
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
     }
 
     * + h1,
-    * + h2,
-    * + h3 {
-      margin-top: 16px;
+    * + h2 {
+      margin-top: 32px;
+    }
+
+    * + h3,
+    * + h4 {
+      margin-top: 24px;
     }
 
     h1 + *,
-    h2 + *,
-    h3 + * {
+    h3 + *,
+    h4 + *,
+    p + p {
       margin-top: 8px;
+    }
+
+    h2 + * {
+      margin-top: 16px;
     }
   }
 

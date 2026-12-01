@@ -30,14 +30,26 @@ ajf-widget-export {
     flex: 1 1 auto;
   }
 
+  // "Figura 1", above the title.
+  .ajf-widget-eyebrow {
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
+
   .ajf-widget-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.35;
+    // A figure's title, like an h4 in the report's text (material/reports/src/report.scss).
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
     color: var(--ajf-text, inherit);
 
     // A title written as a heading keeps the header's size.

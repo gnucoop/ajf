@@ -12,7 +12,10 @@
   <div class="ajf-widget-header">
     <div class="ajf-widget-heading">
       @if (title) {
-        <div class="ajf-widget-title" [innerHTML]="title"></div>
+        @if (figure.label) {
+          <div class="ajf-widget-eyebrow">{{ figure.label }}</div>
+        }
+        <div class="ajf-widget-title" [innerHTML]="figure.title"></div>
       }
       @if (subtitle) {
         <div class="ajf-widget-subtitle" [innerHTML]="subtitle"></div>
