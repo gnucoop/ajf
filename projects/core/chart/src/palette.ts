@@ -29,13 +29,13 @@
  */
 export const ajfChartPalette: readonly string[] = [
   'var(--ajf-chart-1, var(--ajf-accent, #205475))', // primary blue
-  'var(--ajf-chart-2, #43608b)', // slate blue
+  'var(--ajf-chart-2, #7fa6c8)', // sky: light, so it stands apart from the primary
   'var(--ajf-chart-3, #9173aa)', // violet
   'var(--ajf-chart-4, #3e8e8a)', // teal
   'var(--ajf-chart-5, #d29a3c)', // amber
   'var(--ajf-chart-6, #c0677a)', // rose
   'var(--ajf-chart-7, #6b9a4e)', // green
-  'var(--ajf-chart-8, #7fa6c8)', // sky
+  'var(--ajf-chart-8, #43608b)', // slate blue
   'var(--ajf-chart-9, #a6855f)', // sand
   'var(--ajf-chart-10, #8a8f98)', // grey
 ];
