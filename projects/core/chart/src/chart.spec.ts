@@ -9,7 +9,7 @@ import {AjfChartModule} from './chart-module';
   template: `
     <div style="--ajf-chart-1: rgb(1, 2, 3); width: 300px; height: 200px">
       <div>
-        <ajf-chart chartType="bar" [data]="data"></ajf-chart>
+        <ajf-chart chartType="bar" [data]="data" [options]="options"></ajf-chart>
       </div>
     </div>
   `,
@@ -17,6 +17,7 @@ import {AjfChartModule} from './chart-module';
 })
 class ChartHost {
   @ViewChild(AjfChartComponent) chart!: AjfChartComponent;
+  options: any = {};
   data: ChartData = {
     labels: ['a', 'b'],
     datasets: [
@@ -47,5 +48,24 @@ describe('AjfChartComponent', () => {
       'var(--ajf-chart-2, rgb(4, 5, 6))',
     ]);
     fixture.nativeElement.remove();
+  });
+
+  it('rounds the bars only when borderRadius is set', async () => {
+    const barDraws = async (options: any) => {
+      TestBed.configureTestingModule({imports: [ChartHost]});
+      const fixture = TestBed.createComponent(ChartHost);
+      fixture.componentInstance.options = options;
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const chart = (fixture.componentInstance.chart as any)._chart;
+      const bar = chart.getDatasetMeta(0).data[0];
+      const own = Object.prototype.hasOwnProperty.call(bar, 'draw');
+      fixture.nativeElement.remove();
+      TestBed.resetTestingModule();
+      return own;
+    };
+    expect(await barDraws({})).toBe(false);
+    expect(await barDraws({elements: {rectangle: {borderRadius: 4}}})).toBe(true);
   });
 });

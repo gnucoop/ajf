@@ -41,6 +41,82 @@ interface ChartWidgetInstance {
   canvasDataUrl?(): string;
 }
 
+/**
+ * Rounded bars, which Chart.js 2 cannot draw: set `options.elements.rectangle.borderRadius`
+ * (pixels, the option Chart.js 3 later introduced) and the end of each bar away from the axis
+ * is rounded. Scoped to the bars of this chart: the shared Rectangle element is left alone.
+ */
+const roundedBarsPlugin = {
+  afterUpdate(chart: any): void {
+    const radius = Number(chart.options?.elements?.rectangle?.borderRadius) || 0;
+    if (radius <= 0) {
+      return;
+    }
+    for (let i = 0; i < (chart.data?.datasets?.length ?? 0); i++) {
+      const meta = chart.getDatasetMeta(i);
+      if (meta?.type !== 'bar' && meta?.type !== 'horizontalBar') {
+        continue;
+      }
+      for (const bar of meta.data ?? []) {
+        bar.draw = function (this: any) {
+          drawRoundedBar(this._chart.ctx, this._view, radius);
+        };
+      }
+    }
+  },
+};
+
+function drawRoundedBar(ctx: CanvasRenderingContext2D, vm: any, radius: number): void {
+  // A vertical bar has a width, a horizontal one a height (as in Chart.js' own Rectangle).
+  const vertical = vm.width !== undefined;
+  let left: number, right: number, top: number, bottom: number;
+  if (vertical) {
+    left = vm.x - vm.width / 2;
+    right = vm.x + vm.width / 2;
+    top = Math.min(vm.y, vm.base);
+    bottom = Math.max(vm.y, vm.base);
+  } else {
+    left = Math.min(vm.x, vm.base);
+    right = Math.max(vm.x, vm.base);
+    top = vm.y - vm.height / 2;
+    bottom = vm.y + vm.height / 2;
+  }
+  const w = right - left;
+  const h = bottom - top;
+  if (!(w > 0) || !(h > 0)) {
+    return;
+  }
+  const r = Math.min(radius, w / 2, h / 2);
+  // Round the free end only: the top of a positive column, the right of a positive row...
+  const endIsTop = vertical && vm.y <= vm.base;
+  const endIsBottom = vertical && vm.y > vm.base;
+  const endIsRight = !vertical && vm.x >= vm.base;
+  const endIsLeft = !vertical && vm.x < vm.base;
+  const tl = endIsTop || endIsLeft ? r : 0;
+  const tr = endIsTop || endIsRight ? r : 0;
+  const br = endIsBottom || endIsRight ? r : 0;
+  const bl = endIsBottom || endIsLeft ? r : 0;
+
+  ctx.beginPath();
+  ctx.moveTo(left + tl, top);
+  ctx.lineTo(right - tr, top);
+  ctx.arcTo(right, top, right, top + tr, tr);
+  ctx.lineTo(right, bottom - br);
+  ctx.arcTo(right, bottom, right - br, bottom, br);
+  ctx.lineTo(left + bl, bottom);
+  ctx.arcTo(left, bottom, left, bottom - bl, bl);
+  ctx.lineTo(left, top + tl);
+  ctx.arcTo(left, top, left + tl, top, tl);
+  ctx.closePath();
+  ctx.fillStyle = vm.backgroundColor;
+  ctx.fill();
+  if (vm.borderWidth > 0 && vm.borderColor) {
+    ctx.lineWidth = vm.borderWidth;
+    ctx.strokeStyle = vm.borderColor;
+    ctx.stroke();
+  }
+}
+
 @Component({
   selector: 'ajf-chart',
   templateUrl: 'chart.html',
@@ -255,6 +331,7 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
           type: this.chartType,
           data: this._resolveColors(this._fixData(this.data)),
           options: this.options,
+          plugins: [roundedBarsPlugin],
         });
       }
     }

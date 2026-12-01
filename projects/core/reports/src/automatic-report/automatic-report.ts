@@ -31,6 +31,7 @@ import {
   AjfRangeField,
 } from '@ajf/core/forms';
 import {createFormula} from '@ajf/core/models';
+import {ChartOptions} from 'chart.js';
 
 import {AjfChartType} from '../interface/charts/chart-type';
 import {AjfDataset} from '../interface/dataset/dataset';
@@ -61,6 +62,11 @@ const HISTOGRAM_BINS = 10;
 /** At most this many charts share a row (fewer on narrow screens, see AjfColumnWidget). */
 const MAX_CHARTS_PER_ROW = 3;
 
+/**
+ * Rounded bar ends, drawn by ajf-chart: Chart.js 2 and its types do not know `borderRadius`.
+ */
+const roundedBars = {rectangle: {borderRadius: 4}} as ChartOptions['elements'];
+
 const chartOptions = (type: AjfChartType) => ({
   responsive: true,
   maintainAspectRatio: true,
@@ -68,7 +74,10 @@ const chartOptions = (type: AjfChartType) => ({
   // Counts: a bar starts from zero, or a short bar reads as nothing at all. Not for a pie,
   // which Chart.js would otherwise draw axes around.
   ...(type === AjfChartType.Bar
-    ? {scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]}}
+    ? {
+        scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]},
+        elements: roundedBars,
+      }
     : {}),
 });
 
