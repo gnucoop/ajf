@@ -32,6 +32,7 @@ import {
 } from '@ajf/core/forms';
 import {createFormula} from '@ajf/core/models';
 
+import {AJF_DOUGHNUT_CUTOUT} from '../chart-utils';
 import {AjfChartType} from '../interface/charts/chart-type';
 import {AjfDataset} from '../interface/dataset/dataset';
 import {AjfTableDataset} from '../interface/dataset/table-dataset';
@@ -102,7 +103,10 @@ function horizontalBarOptions(bars: number, base?: string): any {
 
 /** A few parts of a whole: a doughnut with the total in its hole and an html legend. */
 function doughnutOptions(): any {
-  return chartOptions({cutoutPercentage: 62, plugins: {ajfLegend: {center: 'answers'}}});
+  return chartOptions({
+    cutoutPercentage: AJF_DOUGHNUT_CUTOUT,
+    plugins: {ajfLegend: {center: 'answers'}},
+  });
 }
 
 /**

@@ -37,6 +37,15 @@
     }
   }
 
+  // Charts share a row; a table, a text or anything else (a nested layout too) takes a row of its
+  // own.
+  > ajf-widget {
+    grid-column: 1 / -1;
+  }
+  > ajf-widget:has(ajf-chart-widget):not(:has(ajf-layout-widget, ajf-column-widget)) {
+    grid-column: auto;
+  }
+
   // No cell for a widget that renders nothing (hidden by its visibility condition) or for a card
   // whose charts all have nothing to draw (chart-widget.ts): the cards after it move up.
   > ajf-widget:empty,

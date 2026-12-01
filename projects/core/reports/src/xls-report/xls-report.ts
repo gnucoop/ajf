@@ -27,10 +27,15 @@ import {Observable, of} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 import * as XLSX from 'xlsx';
 
-import {backgroundColor} from '../automatic-report/styles';
+import {
+  backgroundColor,
+  cardStyle,
+  statsCellStyle,
+  statsHeaderStyle,
+} from '../automatic-report/styles';
 
 import {indicatorToJs} from './hindikit-parser';
-import {htmlWidget, widgetStyle} from './styles';
+import {htmlWidget} from './styles';
 import {createDataset} from '../utils/dataset/create-dataset';
 import {createReportContainer} from '../utils/reports/create-report-container';
 import {AjfWidgetCreate, createWidget} from '../utils/widgets/create-widget';
@@ -44,12 +49,22 @@ import {AjfReportVariable} from '../interface/reports/report-variable';
 import {AjfLayoutWidget} from '../interface/widgets/layout-widget';
 import {AjfColumnWidget} from '../interface/widgets/column-widget';
 import {AjfGraphNodeDataset} from '../interface/dataset/graph-dataset';
+import {AjfStyles} from '../interface/styles';
 
 /**
  * The sheet a report takes its filter from, by its exact name: a form, converted by formconv,
  * that filters the whole report. A report has at most this one filter.
  */
 const GLOBAL_FILTER_SHEET = 'global filter';
+
+/** Tables look like the automatic report's: a card, ruled rows, colours from the theme. */
+const tableStyle: AjfStyles = {...cardStyle, borderCollapse: 'collapse', width: '100%'};
+const tableCellStyle: AjfStyles = {...statsCellStyle, textAlign: 'center', whiteSpace: 'normal'};
+const tableHeaderStyle: AjfStyles = {
+  ...tableCellStyle,
+  ...statsHeaderStyle,
+  borderBottom: '1px solid var(--ajf-border-strong, rgb(128 128 128 / 50%))',
+};
 
 /**
  * This function builds a report from an excel file.
@@ -141,6 +156,9 @@ export function xlsReport(file: string, http: HttpClient): Observable<AjfReport>
           createWidget({
             widgetType: AjfWidgetType.Column,
             content: [...reportWidgets],
+            // Like the automatic report: up to three charts side by side, everything else on a
+            // row of its own (column-widget.scss).
+            maxColumns: 3,
             filter: globalFilterSchema != null ? {schema: globalFilterSchema} : undefined,
           } as AjfColumnWidget),
         ],
@@ -356,16 +374,12 @@ function _buildChart(name: string, sheet: {[key: string]: string}[]): AjfWidget 
       responsive: true,
       maintainAspectRatio: true,
       legend: {display: true, position: 'bottom'},
-      title: {
-        display: true,
-        text: options['title'] || '',
-      },
       scales,
     },
-    styles: {
-      ...widgetStyle,
-      ...{width: '100%', maxWidth: '1000px', margin: '10px auto'},
-    },
+    // The title goes in the widget header, above the chart and its download menu, not in the
+    // canvas, so the exported image and the card read like the automatic report's.
+    title: options['title'] || undefined,
+    styles: {...cardStyle, width: '100%'},
     exportable: true,
     mainDataNumberThreshold: mainDataNumberThreshold,
     removeZeroValues: removeZeroValues,
@@ -593,13 +607,7 @@ function _buildTable(
       colspan: colspans[index],
       rowspan,
       sorted: sortCols[index],
-      style: {
-        textAlign: 'center',
-        fontWeight: 'bold',
-        color: 'white',
-        backgroundColor: '#3f51b5',
-        borderBottom: '2px solid #ddd',
-      },
+      style: tableHeaderStyle,
     }));
     pagination = json[1]['pagination'] ? (json[1]['pagination'] as boolean) : false;
 
@@ -618,13 +626,7 @@ function _buildTable(
           aggregation: {aggregation: 0},
           colspan: 1,
           rowspan,
-          style: {
-            textAlign: 'center',
-            fontWeight: 'bold',
-            color: 'white',
-            backgroundColor: '#3f51b5',
-            borderBottom: '2px solid #ddd',
-          },
+          style: tableHeaderStyle,
         });
       }
     } else {
@@ -665,14 +667,8 @@ function _buildTable(
       },
       dataset: tableHeader,
       exportable: true,
-      cellStyles: {
-        textAlign: 'center',
-        color: 'black',
-        backgroundColor: 'white',
-      },
-      styles: {
-        borderCollapse: 'collapse',
-      },
+      cellStyles: tableCellStyle,
+      styles: tableStyle,
     });
   } else {
     return createWidget({
@@ -682,14 +678,8 @@ function _buildTable(
       },
       dataset: tableHeader,
       exportable: true,
-      cellStyles: {
-        textAlign: 'center',
-        color: 'black',
-        backgroundColor: 'white',
-      },
-      styles: {
-        borderCollapse: 'collapse',
-      },
+      cellStyles: tableCellStyle,
+      styles: tableStyle,
     });
   }
 }

@@ -25,7 +25,7 @@ import {AjfTableCell} from '@ajf/core/table';
 import {TranslocoService} from '@ajf/core/transloco';
 import {deepCopy} from '@ajf/core/utils';
 
-import {chartToChartJsType} from '../../chart-utils';
+import {chartToChartJsType, reportChartLook} from '../../chart-utils';
 import {AjfTableDataset} from '../../interface/dataset/table-dataset';
 import {AjfDataWidget} from '../../interface/widgets/data-widget';
 import {AjfDataWidgetInstance} from '../../interface/widgets-instances/data-widget-instance';
@@ -189,6 +189,14 @@ export function widgetToWidgetInstance(
       }
       wi.options = {...widget.options, plugins};
     }
+    // A title drawn in the canvas (a report imported from xls, an older report) goes in the
+    // header, as in the automatic report: the renderer and the exports take it from there.
+    if (wi.title == null) {
+      const canvasTitle = reportChartLook(wi.chartType, wi.options, 0).title;
+      if (canvasTitle != null) {
+        wi.title = ts.translate(canvasTitle);
+      }
+    }
   } else if (isTableWidget(widget) && isTableWidgetInstance(wi)) {
     wi.dataset = widget.dataset.map(row =>
       row.map(cell => {
@@ -203,9 +211,10 @@ export function widgetToWidgetInstance(
         : false;
     wi.data = (widget.dataset || []).map(row =>
       row.map(cell => {
-        const val = cell.formula instanceof Array
-          ? cell.formula.map(f => evalAndTranslate(f, context, ts))
-          : evalAndTranslate(cell.formula!, context, ts);
+        const val =
+          cell.formula instanceof Array
+            ? cell.formula.map(f => evalAndTranslate(f, context, ts))
+            : evalAndTranslate(cell.formula!, context, ts);
         return {
           value: val,
           style: {...widget.cellStyles, ...cell.style},
@@ -254,9 +263,10 @@ export function widgetToWidgetInstance(
     );
 
     const header = (widget.dataset || []).map(cell => {
-      const val = cell.formula instanceof Array
-        ? cell.formula.map(f => evalAndTranslate(f, context, ts))
-        : evalAndTranslate(cell.formula, context, ts);
+      const val =
+        cell.formula instanceof Array
+          ? cell.formula.map(f => evalAndTranslate(f, context, ts))
+          : evalAndTranslate(cell.formula, context, ts);
       return {
         value: val,
         style: {...widget.cellStyles, ...cell.style},

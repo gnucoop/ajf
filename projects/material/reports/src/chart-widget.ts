@@ -20,7 +20,13 @@
  *
  */
 
-import {AjfBaseWidgetComponent, AjfChartWidgetInstance, isChartDataEmpty} from '@ajf/core/reports';
+import {
+  AjfBaseWidgetComponent,
+  AjfChartWidgetInstance,
+  AjfReportChartLook,
+  isChartDataEmpty,
+  reportChartLook,
+} from '@ajf/core/reports';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -51,4 +57,28 @@ export class AjfChartWidgetComponent extends AjfBaseWidgetComponent<AjfChartWidg
     // No data yet means not evaluated, rather than empty.
     return this.instance?.data != null && isChartDataEmpty(this.instance.data);
   }
+
+  /**
+   * The chart as every report draws it, the automatic report's look (see `reportChartLook`):
+   * computed once per options and data, so the chart is not redrawn on every check.
+   */
+  get look(): AjfReportChartLook {
+    const instance = this.instance;
+    const options = instance?.options ?? instance?.widget.options;
+    const datasets = instance?.data?.datasets?.length ?? 0;
+    const key = this._lookKey;
+    if (
+      this._look == null ||
+      key == null ||
+      key.options !== options ||
+      key.type !== instance?.chartType ||
+      key.datasets !== datasets
+    ) {
+      this._look = reportChartLook(instance?.chartType, options, datasets);
+      this._lookKey = {options, type: instance?.chartType, datasets};
+    }
+    return this._look;
+  }
+  private _look?: AjfReportChartLook;
+  private _lookKey?: {options: unknown; type: unknown; datasets: number};
 }

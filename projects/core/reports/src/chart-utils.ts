@@ -21,7 +21,7 @@
  */
 
 import {AjfChartType} from './interface/charts/chart-type';
-import {ChartData, ChartType} from 'chart.js';
+import {ChartData, ChartOptions, ChartType} from 'chart.js';
 
 export function chartToChartJsType(chartType?: AjfChartType): ChartType {
   switch (chartType) {
@@ -60,3 +60,65 @@ export function isChartDataEmpty(data: ChartData | null | undefined): boolean {
     ),
   );
 }
+
+/** What a report draws for a chart: its options, and the title shown in the widget header. */
+export interface AjfReportChartLook {
+  options: ChartOptions;
+  title?: string;
+}
+
+/**
+ * Gives every chart in a report the automatic report's look, whatever built it:
+ * - the title moves from the canvas to the widget header, above the chart and its download menu;
+ * - a pie, a doughnut or a polar area gets the html legend beside it, with counts and shares,
+ *   and a doughnut the automatic report's ring;
+ * - a chart with a single series draws no legend: its one entry would repeat the title;
+ * - bars draw no grid lines across their categories.
+ * What the options already ask for (an html legend, a cutout, a hidden legend) is kept.
+ */
+export function reportChartLook(
+  chartType: ChartType | string | undefined,
+  options: ChartOptions | undefined,
+  datasets: number,
+): AjfReportChartLook {
+  // Copied branch by branch: options may hold callbacks.
+  const res: any = {...(options || {})};
+  let title: string | undefined;
+  const canvasTitle = res.title;
+  if (canvasTitle != null && canvasTitle.display !== false) {
+    const text = Array.isArray(canvasTitle.text) ? canvasTitle.text.join(' ') : canvasTitle.text;
+    if (text != null && `${text}`.trim() !== '') {
+      title = `${text}`;
+    }
+    res.title = {...canvasTitle, display: false};
+  }
+  const circular = chartType === 'pie' || chartType === 'doughnut' || chartType === 'polarArea';
+  if (circular) {
+    if (res.plugins?.ajfLegend == null) {
+      res.plugins = {...res.plugins, ajfLegend: {}};
+    }
+    if (chartType === 'doughnut' && res.cutoutPercentage == null) {
+      res.cutoutPercentage = AJF_DOUGHNUT_CUTOUT;
+    }
+  } else if (datasets <= 1) {
+    res.legend = {...res.legend, display: false};
+  }
+  // Bars draw no grid lines across the categories: x for columns, y for horizontal bars.
+  const categoryAxis =
+    chartType === 'bar' ? 'xAxes' : chartType === 'horizontalBar' ? 'yAxes' : null;
+  if (categoryAxis != null) {
+    const axes: any[] = res.scales?.[categoryAxis] ?? [{}];
+    res.scales = {
+      ...res.scales,
+      [categoryAxis]: axes.map(axis =>
+        axis?.gridLines?.display != null
+          ? axis
+          : {...axis, gridLines: {...axis?.gridLines, display: false}},
+      ),
+    };
+  }
+  return {options: res, title};
+}
+
+/** The doughnut's hole, as a percentage of its radius: the automatic report's ring. */
+export const AJF_DOUGHNUT_CUTOUT = 62;

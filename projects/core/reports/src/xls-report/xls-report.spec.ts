@@ -91,3 +91,30 @@ describe('xlsReport filters', () => {
     alert.mockRestore();
   });
 });
+
+describe('xlsReport layout', () => {
+  const workbook = (sheets: {[name: string]: string[][]}): string => {
+    const book = XLSX.utils.book_new();
+    Object.entries(sheets).forEach(([name, rows]) =>
+      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), name),
+    );
+    return XLSX.write(book, {bookType: 'xlsx', type: 'binary'});
+  };
+
+  it('lays the widgets out like the automatic report', async () => {
+    const file = workbook({
+      'chart 1': [
+        ['chartType', 'title', 'labels', 'Answers'],
+        ['Bar', 'Visits by month', "['a', 'b']", '[1, 2]'],
+      ],
+    });
+    const report = await firstValueFrom(xlsReport(file, {} as HttpClient));
+    const column = (report.content as unknown as AjfLayoutWidget).content[0] as AjfColumnWidget;
+    const chart = column.content[0] as any;
+
+    expect(column.maxColumns).toBe(3);
+    expect(chart.title).toBe('Visits by month');
+    expect(chart.options.title).toBeUndefined();
+    expect(chart.styles.maxWidth).toBeUndefined();
+  });
+});
