@@ -16,16 +16,21 @@ ajf-chart {
     height: inherit;
   }
 
+  // The chart and its legend as one group, centred in the card: the chart about as tall as the
+  // bar charts beside it.
   .ajf-chart-with-legend {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 16px;
     height: auto;
+    padding: 8px 0;
 
+    // Above its legend, in a narrow card: about as tall as a bar chart in the same row.
     .ajf-chart-canvas {
       flex: none;
-      width: min(220px, 100%);
+      width: min(180px, 100%);
       height: auto;
     }
 
@@ -37,16 +42,17 @@ ajf-chart {
   @container (min-width: 400px) {
     .ajf-chart-with-legend {
       flex-direction: row;
-      gap: 24px;
+      gap: 32px;
 
       .ajf-chart-canvas {
-        width: 200px;
+        width: 220px;
       }
 
       .ajf-chart-legend {
         align-self: center;
-        flex: 1 1 auto;
+        flex: 0 1 auto;
         min-width: 0;
+        max-width: 280px;
       }
     }
   }

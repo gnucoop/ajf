@@ -582,8 +582,12 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     const res: any = {...(options || {})};
     const type = this.chartType;
     if (this.legend != null) {
-      // The html legend replaces the one Chart.js draws.
+      // The html legend replaces the one Chart.js draws, and the chart gets a square box
+      // (chart.scss): Chart.js 2 would draw a pie in a box twice as wide as tall.
       res.legend = {...res.legend, display: false};
+      if (res.aspectRatio == null) {
+        res.aspectRatio = 1;
+      }
     }
     const valueLabels = res.plugins?.ajfValueLabels;
     if (valueLabels != null && valueLabels !== false) {
