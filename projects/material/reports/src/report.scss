@@ -12,6 +12,49 @@ ajf-report {
     margin: 0;
   }
 
+  // Section titles written in a text widget (an html sheet, an automatic report's slide):
+  // typography and a rule, no box, in the theme's colours so they read on light and dark.
+  // Under .ajf-text-container, to outweigh ajf-text's own `margin: 0` (core/text/src/text.scss).
+  ajf-text-widget .ajf-text-container {
+    h1,
+    h2,
+    h3 {
+      color: var(--ajf-text, inherit);
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ajf-accent, #0f4c5c);
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--ajf-border, rgb(128 128 128 / 30%));
+    }
+
+    h3 {
+      font-size: 1.0625rem;
+    }
+
+    * + h1,
+    * + h2,
+    * + h3 {
+      margin-top: 16px;
+    }
+
+    h1 + *,
+    h2 + *,
+    h3 + * {
+      margin-top: 8px;
+    }
+  }
+
   .ajf-loading {
     position: absolute;
     top: 0;

@@ -45,12 +45,15 @@ export const widgetTitleStyle: AjfStyles = {
   maxHeight: '600px',
   backgroundColor: 'white',
 };
+/**
+ * A text widget: no box and no background of its own, so it sits on the page in either palette;
+ * its headings are styled by the renderer (material/reports/src/report.scss).
+ */
 export const htmlWidget: AjfStyles = {
   width: '100%',
-  dislay: 'block',
-  padding: '10px',
-  backgroundColor: 'white',
-  marginBottom: '10px',
+  display: 'block',
+  padding: '8px 0',
+  marginBottom: '8px',
 };
 export const boxStyle: AjfStyles = {
   dislay: 'block',
