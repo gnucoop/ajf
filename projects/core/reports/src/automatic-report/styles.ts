@@ -24,36 +24,51 @@ import {AjfStyles} from '../interface/styles';
 
 export const slideTitleStyle: AjfStyles = {
   width: '100%',
-  dislay: 'block',
+  display: 'block',
   marginTop: '30px',
 };
-export const widgetTitleStyle: AjfStyles = {
+/** The title above a group of widgets of a slide, such as the numeric fields table. */
+export const sectionTitleStyle: AjfStyles = {
   width: '100%',
-  dislay: 'block',
-  borderTop: '1px dashed gray',
-  marginTop: '15px',
-  padding: '10px',
-  paddingTop: '20px',
-  maxHeight: '600px',
+  display: 'block',
 };
-export const boxStyle: AjfStyles = {
-  dislay: 'block',
-  padding: '10px',
+/** A bordered box around a table or a chart and its title. */
+export const cardStyle: AjfStyles = {
+  display: 'block',
+  boxSizing: 'border-box',
+  padding: '12px 16px',
+  marginBottom: '16px',
+  border: '1px solid var(--ajf-border, rgb(128 128 128 / 30%))',
+  borderRadius: '8px',
+  minWidth: '0',
 };
-export const indicatorStyle: AjfStyles = {
-  fontSize: '30px',
-};
-export const widgetStyle: AjfStyles = {
-  border: '1px dotted gray',
-  borderRadius: '6px',
-  marginBottom: '10px',
+export const cardTitleStyle: AjfStyles = {
+  width: '100%',
+  display: 'block',
 };
 export const chartStyle: AjfStyles = {
-  ...widgetStyle,
   width: '100%',
-  maxWidth: '1000px',
-  margin: '10px auto',
-}
+};
+/** Every cell of the numeric fields table: right-aligned figures of equal width. */
+export const statsCellStyle: AjfStyles = {
+  padding: '10px 12px',
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
+  borderBottom: '1px solid var(--ajf-border, rgb(128 128 128 / 30%))',
+};
+export const statsHeaderStyle: AjfStyles = {
+  fontWeight: 600,
+};
+/** The first column: the field label. */
+export const statsLabelStyle: AjfStyles = {
+  textAlign: 'left',
+  fontWeight: 600,
+};
+/** Mean, median and mode: a tint of the accent, readable on light and dark palettes. */
+export const statsHighlightStyle: AjfStyles = {
+  backgroundColor: 'color-mix(in srgb, var(--ajf-accent, #0f4c5c) 10%, transparent)',
+};
 const bgColor = [
   'rgba(54, 162, 235, 0.6)', // blue
   'rgba(255, 99, 132, 0.6)', // red

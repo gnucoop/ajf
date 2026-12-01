@@ -24,8 +24,9 @@ import {
   AjfField,
   AjfFieldType,
   AjfFieldWithChoices,
-  AjfForm,
   AjfFormSerializer,
+  AjfForm,
+  AjfNode,
   AjfNodeType,
   AjfRangeField,
 } from '@ajf/core/forms';
@@ -33,20 +34,156 @@ import {createFormula} from '@ajf/core/models';
 
 import {AjfChartType} from '../interface/charts/chart-type';
 import {AjfDataset} from '../interface/dataset/dataset';
+import {AjfTableDataset} from '../interface/dataset/table-dataset';
 import {AjfReport} from '../interface/reports/report';
+import {AjfStyles} from '../interface/styles';
+import {AjfTableWidget} from '../interface/widgets/table-widget';
 import {AjfWidget} from '../interface/widgets/widget';
 import {AjfWidgetType} from '../interface/widgets/widget-type';
 import {createDataset} from '../utils/dataset/create-dataset';
 import {createReportContainer} from '../utils/reports/create-report-container';
-import {createWidget} from '../utils/widgets/create-widget';
+import {AjfWidgetCreate, createWidget} from '../utils/widgets/create-widget';
 import {
   backgroundColor,
-  boxStyle,
+  cardStyle,
+  cardTitleStyle,
   chartStyle,
-  indicatorStyle,
+  sectionTitleStyle,
   slideTitleStyle,
-  widgetTitleStyle,
+  statsCellStyle,
+  statsHeaderStyle,
+  statsHighlightStyle,
+  statsLabelStyle,
 } from './styles';
+
+/** How many bins the distribution chart of a numeric field splits [min, max] into. */
+const HISTOGRAM_BINS = 10;
+
+/** At most this many charts share a row (fewer on narrow screens, see AjfColumnWidget). */
+const MAX_CHARTS_PER_ROW = 3;
+
+const chartOptions = () => ({
+  responsive: true,
+  maintainAspectRatio: true,
+  legend: {display: true, position: 'bottom' as const},
+});
+
+/**
+ * The columns of the numeric fields table. `value` builds the expression of a cell from the
+ * field name, the count function of its slide and the expression counting its answers.
+ */
+const statsColumns: {
+  label: string;
+  value: (name: string, countFunc: string, answered: string) => string;
+  highlight?: boolean;
+}[] = [
+  {label: 'N', value: (_n, _c, answered) => answered},
+  {
+    label: 'Missing',
+    value: (_n, countFunc, answered) =>
+      countFunc === 'COUNT_REPS'
+        ? // COUNT_REPS also counts every main form: subtract them to count repetitions only.
+          `COUNT_REPS(dataset) - COUNT_FORMS(dataset) - ${answered}`
+        : `COUNT_FORMS(dataset) - ${answered}`,
+  },
+  {label: 'Mean', value: n => stat(`MEAN(dataset, "${n}")`), highlight: true},
+  {label: 'Median', value: n => stat(`MEDIAN(dataset, "${n}")`), highlight: true},
+  {label: 'Mode', value: n => stat(`MODE(dataset, "${n}")`), highlight: true},
+  {label: 'Std. dev.', value: n => stat(`STD(dataset, "${n}")`)},
+  {label: 'Min', value: n => stat(`MIN(dataset, "${n}")`)},
+  {label: 'Q1', value: n => stat(`QUANTILE(dataset, "${n}", 0.25)`)},
+  {label: 'Q3', value: n => stat(`QUANTILE(dataset, "${n}", 0.75)`)},
+  {label: 'Max', value: n => stat(`MAX(dataset, "${n}")`)},
+  {label: 'Sum', value: n => stat(`SUM(dataset, "${n}")`)},
+];
+
+/**
+ * Rounds a statistic to 2 decimals, showing a dash when it is undefined (no values: NaN for
+ * the mean, Infinity for the min, ...).
+ */
+function stat(expression: string): string {
+  return `(v => (isFinite(v) ? v : '–'))(ROUND(${expression}, 2))`;
+}
+
+function tableCell(formula: string, style: AjfStyles): AjfTableDataset {
+  return createDataset({
+    label: '',
+    formula: createFormula({formula}),
+    colspan: 1,
+    rowspan: 1,
+    style,
+  } as Partial<AjfTableDataset>) as AjfTableDataset;
+}
+
+/**
+ * One table for the numeric fields of a slide: a row per field, a column per statistic.
+ */
+function createNumericStatsWidget(fields: AjfField[], countFunc: string): AjfWidget {
+  const header = [
+    tableCell(JSON.stringify('Field'), {...statsHeaderStyle, ...statsLabelStyle}),
+    ...statsColumns.map(c =>
+      tableCell(JSON.stringify(c.label), {
+        ...statsHeaderStyle,
+        ...(c.highlight ? statsHighlightStyle : {}),
+      }),
+    ),
+  ];
+  const rows = fields.map(field => {
+    const answered = `${countFunc}(dataset, f => f.${field.name} != null)`;
+    return [
+      tableCell(JSON.stringify(field.label || field.name), statsLabelStyle),
+      ...statsColumns.map(c =>
+        tableCell(
+          c.value(field.name, countFunc, answered),
+          c.highlight ? {...statsHighlightStyle, fontWeight: 600} : {},
+        ),
+      ),
+    ];
+  });
+  return createWidget({
+    widgetType: AjfWidgetType.Column,
+    content: [
+      createWidget({
+        widgetType: AjfWidgetType.Text,
+        htmlText: '<h4>Numeric fields</h4>',
+        styles: sectionTitleStyle,
+      }),
+      createWidget({
+        widgetType: AjfWidgetType.Table,
+        cellStyles: statsCellStyle,
+        dataset: [header, ...rows],
+        exportable: true,
+        styles: {width: '100%'},
+      } as Partial<AjfTableWidget> as AjfWidgetCreate),
+    ],
+    styles: {...cardStyle, width: '100%'},
+  });
+}
+
+/**
+ * The distribution of a numeric field: [min, max] split into HISTOGRAM_BINS equal bins.
+ */
+function createHistogramWidget(field: AjfField): AjfWidget {
+  return createWidget({
+    widgetType: AjfWidgetType.Chart,
+    type: AjfChartType.Bar,
+    labels: {formula: `HISTOGRAM_LABELS(dataset, "${field.name}", ${HISTOGRAM_BINS})`},
+    dataset: [
+      createDataset({
+        label: field.label || field.name,
+        formula: [
+          createFormula({formula: `HISTOGRAM(dataset, "${field.name}", ${HISTOGRAM_BINS})`}),
+        ],
+        options: {backgroundColor: backgroundColor[0]},
+      } as Partial<AjfDataset>),
+    ],
+    options: {...chartOptions(), legend: {display: false}},
+    // Keep the bins in order: by default the chart sorts bars by value.
+    mainDataNumberThreshold: 0,
+    styles: chartStyle,
+    exportable: true,
+  });
+}
 
 function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
   return createWidget({
@@ -64,11 +201,7 @@ function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
         options: {backgroundColor: [backgroundColor[4], backgroundColor[1]]}, // green, red
       } as Partial<AjfDataset>),
     ],
-    options: {
-      responsive: true,
-      maintainAspectRatio: true,
-      legend: {display: true, position: 'bottom'},
-    },
+    options: chartOptions(),
     styles: chartStyle,
     exportable: true,
   });
@@ -76,7 +209,7 @@ function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
 
 function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: string): AjfWidget {
   const choices = field.choicesOrigin.choices;
-  let dataset: AjfDataset[] = choices.map((c, index) =>
+  const dataset: AjfDataset[] = choices.map((c, index) =>
     createDataset({
       label: `${c.label}`,
       formula: [
@@ -91,52 +224,14 @@ function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: 
     } as Partial<AjfDataset>),
   );
 
-  let chartType = AjfChartType.Bar;
-  let labels = {formula: `[]`};
   return createWidget({
     widgetType: AjfWidgetType.Chart,
-    type: chartType,
-    labels,
+    type: AjfChartType.Bar,
+    labels: {formula: `[]`},
     dataset,
-    options: {
-      responsive: true,
-      maintainAspectRatio: true,
-      legend: {display: true, position: 'bottom'},
-    },
+    options: chartOptions(),
     styles: chartStyle,
     exportable: true,
-  });
-}
-
-function createIndicator(name: string, value: string): AjfWidget {
-  return createWidget({
-    widgetType: AjfWidgetType.Column,
-    styles: boxStyle,
-    content: [
-      createWidget({
-        widgetType: AjfWidgetType.Text,
-        htmlText: name,
-      }),
-      createWidget({
-        widgetType: AjfWidgetType.Text,
-        htmlText: value,
-        styles: indicatorStyle,
-      }),
-    ],
-  });
-}
-
-function createNumberWidget(field: AjfField): AjfWidget {
-  return createWidget({
-    widgetType: AjfWidgetType.Layout,
-    columns: Array(5).fill(1 / 5),
-    content: [
-      createIndicator('Mean', `[[ROUND(MEAN(dataset, "${field.name}"), 2)]]`),
-      createIndicator('Median', `[[ROUND(MEDIAN(dataset, "${field.name}"), 2)]]`),
-      createIndicator('Mode', `[[ROUND(MODE(dataset, "${field.name}"), 2)]]`),
-      createIndicator('Standard Deviation', `[[ROUND(STD(dataset, "${field.name}"), 2)]]`),
-      createIndicator('Sum', `[[ROUND(SUM(dataset, "${field.name}"), 2)]]`),
-    ],
   });
 }
 
@@ -184,26 +279,23 @@ function createSingleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: st
     type: chartType,
     labels,
     dataset,
-    options: {
-      responsive: true,
-      maintainAspectRatio: true,
-      legend: {display: true, position: 'bottom'},
-    },
+    options: chartOptions(),
     styles: chartStyle,
     exportable: true,
   });
 }
 
+/** The distribution of a range field: one bar per value, from start to end. */
 function createRangeWidget(field: AjfRangeField, countFunc: string): AjfWidget {
   const end = field.end ?? 11;
   const start = field.start ?? 1;
-  let choices = [];
+  const choices: number[] = [];
   for (let i = start; i <= end; i++) {
     choices.push(i);
   }
 
-  let labels = {formula: `[${JSON.stringify(field.label)}]`};
-  let dataset: AjfDataset[] = choices.map((_, index) =>
+  const labels = {formula: `[${JSON.stringify(field.label)}]`};
+  const dataset: AjfDataset[] = choices.map((_, index) =>
     createDataset({
       label: `${index + start}`,
       formula: [
@@ -218,38 +310,69 @@ function createRangeWidget(field: AjfRangeField, countFunc: string): AjfWidget {
     } as Partial<AjfDataset>),
   );
   return createWidget({
+    widgetType: AjfWidgetType.Chart,
+    type: AjfChartType.Bar,
+    labels,
+    dataset,
+    options: chartOptions(),
+    // Keep the values in order, from start to end, rather than sorted by count.
+    mainDataNumberThreshold: 0,
+    styles: chartStyle,
+    exportable: true,
+  });
+}
+
+/** The chart of a field, or null for a field type the report does not chart. */
+function createFieldChart(field: AjfField, countFunc: string): AjfWidget | null {
+  switch (field.fieldType) {
+    case AjfFieldType.Number:
+    case AjfFieldType.Formula:
+      return createHistogramWidget(field);
+    case AjfFieldType.Boolean:
+      return createBooleanWidget(field, countFunc);
+    case AjfFieldType.SingleChoice:
+      return createSingleChoiceWidget(field, countFunc);
+    case AjfFieldType.MultipleChoice:
+      return createMultipleChoiceWidget(field, countFunc);
+    case AjfFieldType.Range:
+      return createRangeWidget(field, countFunc);
+    default:
+      return null;
+  }
+}
+
+/**
+ * A grid cell: the field title, with its number of answers, above its chart. The grid hides
+ * the card when the chart has nothing to draw.
+ */
+function createChartCard(field: AjfField, chart: AjfWidget, countFunc: string): AjfWidget {
+  return createWidget({
     widgetType: AjfWidgetType.Column,
+    styles: cardStyle,
     content: [
       createWidget({
-        widgetType: AjfWidgetType.Layout,
-        columns: Array(5).fill(1 / 5),
-        content: [
-          createIndicator('Mean', `[[ROUND(MEAN(dataset, "${field.name}"), 2)]]`),
-          createIndicator('Median', `[[ROUND(MEDIAN(dataset, "${field.name}"), 2)]]`),
-          createIndicator('Mode', `[[ROUND(MODE(dataset, "${field.name}"), 2)]]`),
-          createIndicator('Standard Deviation', `[[ROUND(STD(dataset, "${field.name}"), 2)]]`),
-          createIndicator('Sum', `[[ROUND(SUM(dataset, "${field.name}"), 2)]]`),
-        ],
+        widgetType: AjfWidgetType.Text,
+        htmlText: `<h4>${field.label} - [[${countFunc}(dataset, f => f.${field.name} != null)]] answers</h4>`,
+        styles: cardTitleStyle,
       }),
-      createWidget({
-        widgetType: AjfWidgetType.Chart,
-        type: AjfChartType.Bar,
-        labels,
-        dataset,
-        options: {
-          responsive: true,
-          maintainAspectRatio: true,
-          legend: {display: true, position: 'bottom'},
-        },
-        styles: chartStyle,
-        exportable: true,
-      }),
+      chart,
     ],
   });
 }
 
+function isNumericField(field: AjfField): boolean {
+  return (
+    field.fieldType === AjfFieldType.Number ||
+    field.fieldType === AjfFieldType.Formula ||
+    field.fieldType === AjfFieldType.Range
+  );
+}
+
 /**
  * This function returns a basic report for any form passed in input.
+ * For every slide: a table with the statistics of its numeric fields, one per row,
+ * then a grid of charts, at most three per row: the distribution of every numeric field
+ * and the answers of every boolean and choice field.
  *
  * @param form the form schema
  * @param id? the id of the form inside the platform.
@@ -266,40 +389,35 @@ export function automaticReport(formSchema: {schema: Partial<AjfForm>; id?: stri
   }
   report.variables.push({name: 'dataset', formula: {formula: 'BUILD_DATASET(forms)'}});
 
-  for (const slide of form.nodes) {
+  for (const slide of form.nodes as AjfNode[]) {
     const countFunc =
       slide.nodeType === AjfNodeType.AjfRepeatingSlide ? 'COUNT_REPS' : 'COUNT_FORMS';
+    const fields = ((slide as any).nodes || []) as AjfField[];
     const slideWidgets: AjfWidget[] = [];
 
-    for (const field of slide.nodes as AjfField[]) {
-      const fieldTitleWidget: AjfWidget = createWidget({
-        widgetType: AjfWidgetType.Text,
-        htmlText: `<h4>${field.label} - [[${countFunc}(dataset, f => f.${field.name} != null)]] answers</h4>`,
-        styles: widgetTitleStyle,
-      });
-      slideWidgets.push(fieldTitleWidget);
+    const numericFields = fields.filter(isNumericField);
+    if (numericFields.length > 0) {
+      slideWidgets.push(createNumericStatsWidget(numericFields, countFunc));
+    }
 
-      switch (field.fieldType) {
-        case AjfFieldType.Number:
-        case AjfFieldType.Formula:
-          slideWidgets.push(createNumberWidget(field));
-          break;
-        case AjfFieldType.Boolean:
-          slideWidgets.push(createBooleanWidget(field, countFunc));
-          break;
-        case AjfFieldType.SingleChoice:
-          slideWidgets.push(createSingleChoiceWidget(field, countFunc));
-          break;
-        case AjfFieldType.MultipleChoice:
-          slideWidgets.push(createMultipleChoiceWidget(field, countFunc));
-          break;
-        case AjfFieldType.Range:
-          slideWidgets.push(createRangeWidget(field, countFunc));
-          break;
-        default:
-          slideWidgets.pop(); // remove the title of empty widget
+    const cards: AjfWidget[] = [];
+    for (const field of fields) {
+      const chart = createFieldChart(field, countFunc);
+      if (chart != null) {
+        cards.push(createChartCard(field, chart, countFunc));
       }
     }
+    if (cards.length > 0) {
+      slideWidgets.push(
+        createWidget({
+          widgetType: AjfWidgetType.Column,
+          maxColumns: MAX_CHARTS_PER_ROW,
+          content: cards,
+          styles: {width: '100%'},
+        }),
+      );
+    }
+
     if (slideWidgets.length > 0) {
       const slideTitleWidget: AjfWidget = createWidget({
         widgetType: AjfWidgetType.Text,

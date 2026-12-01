@@ -20,7 +20,12 @@
  *
  */
 
-import {AjfWidgetSerializer, AjfWidgetType, createWidgetInstance} from '@ajf/core/reports';
+import {
+  AjfWidgetSerializer,
+  AjfWidgetType,
+  createWidgetInstance,
+  widgetToWidgetInstance,
+} from '@ajf/core/reports';
 import {AjfTranslocoModule, TranslocoService} from '@ajf/core/transloco';
 import {TestBed} from '@angular/core/testing';
 
@@ -56,5 +61,52 @@ describe('AjfReportWidget', () => {
     const el = fixture.nativeElement as HTMLElement;
     const cmps = el.getElementsByClassName('ajf-widget-content');
     expect(cmps.length).toBe(0);
+  });
+
+  async function render(json: any): Promise<HTMLElement> {
+    const instance = widgetToWidgetInstance(AjfWidgetSerializer.fromJson(json), {}, ts);
+    const fixture = TestBed.createComponent(AjfReportWidget);
+    fixture.componentInstance.instance = instance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const chart = (data: string) => ({
+    widgetType: AjfWidgetType.Chart,
+    type: 1,
+    labels: {formula: "['a', 'b']"},
+    dataset: [{label: 'x', formula: [{formula: data}], aggregation: {aggregation: 0}}],
+  });
+
+  it('should hide a chart with nothing to draw', async () => {
+    const empty = await render(chart('[0, 0]'));
+    const emptyChart = empty.querySelector('ajf-chart-widget')!;
+    expect(emptyChart.classList).toContain('ajf-chart-empty');
+    expect(getComputedStyle(emptyChart).display).toBe('none');
+    expect(empty.querySelector('ajf-chart')).toBeNull();
+
+    const full = await render(chart('[0, 2]'));
+    expect(full.querySelector('ajf-chart-widget')!.classList).not.toContain('ajf-chart-empty');
+    empty.remove();
+    full.remove();
+  });
+
+  it('should lay out a column with maxColumns as a grid, without empty-chart cards', async () => {
+    const card = (data: string) => ({widgetType: AjfWidgetType.Column, content: [chart(data)]});
+    const el = await render({
+      widgetType: AjfWidgetType.Column,
+      maxColumns: 3,
+      content: [card('[1, 2]'), card('[0, 0]'), card('[3, 0]')],
+    });
+    const grid = el.querySelector('.ajf-column-container')! as HTMLElement;
+    expect(grid.classList).toContain('ajf-column-grid');
+    expect(grid.classList).toContain('ajf-max-columns-3');
+    expect(getComputedStyle(grid).display).toBe('grid');
+    const cells = Array.from(grid.children).map(c => getComputedStyle(c).display);
+    expect(cells).toEqual(['flex', 'none', 'flex']);
+    el.remove();
   });
 });

@@ -20,7 +20,7 @@
  *
  */
 
-import {AjfBaseWidgetComponent, AjfChartWidgetInstance} from '@ajf/core/reports';
+import {AjfBaseWidgetComponent, AjfChartWidgetInstance, isChartDataEmpty} from '@ajf/core/reports';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -31,7 +31,7 @@ import {
 
 @Component({
   selector: 'ajf-chart-widget',
-  host: {'class': 'ajf-widget-content'},
+  host: {'class': 'ajf-widget-content', '[class.ajf-chart-empty]': 'empty'},
   templateUrl: 'chart-widget.html',
   styleUrls: ['chart-widget.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,5 +41,14 @@ import {
 export class AjfChartWidgetComponent extends AjfBaseWidgetComponent<AjfChartWidgetInstance> {
   constructor(cdr: ChangeDetectorRef, el: ElementRef) {
     super(cdr, el);
+  }
+
+  /**
+   * A chart with nothing to draw is hidden, in every report. A grid of cards hides the card
+   * around it too (see column-widget.scss).
+   */
+  get empty(): boolean {
+    // No data yet means not evaluated, rather than empty.
+    return this.instance?.data != null && isChartDataEmpty(this.instance.data);
   }
 }

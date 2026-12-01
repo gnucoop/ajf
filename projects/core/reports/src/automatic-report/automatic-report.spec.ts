@@ -1,0 +1,161 @@
+/**
+ * @license
+ * Copyright (C) Gnucoop soc. coop.
+ *
+ * This file is part of the Advanced JSON forms (ajf).
+ *
+ * Advanced JSON forms (ajf) is free software: you can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the License,
+ * or (at your option) any later version.
+ *
+ * Advanced JSON forms (ajf) is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with Advanced JSON forms (ajf).
+ * If not, see http://www.gnu.org/licenses/.
+ *
+ */
+
+import {AjfFieldType, AjfNodeType} from '@ajf/core/forms';
+import {TestBed} from '@angular/core/testing';
+
+import {AjfTranslocoModule, TranslocoService} from '../../../transloco';
+import {AjfColumnWidget} from '../interface/widgets/column-widget';
+import {AjfTableWidget} from '../interface/widgets/table-widget';
+import {AjfWidget} from '../interface/widgets/widget';
+import {AjfWidgetType} from '../interface/widgets/widget-type';
+import {AjfChartWidgetInstance} from '../interface/widgets-instances/chart-widget-instance';
+import {AjfColumnWidgetInstance} from '../interface/widgets-instances/column-widget-instance';
+import {AjfTableWidgetInstance} from '../interface/widgets-instances/table-widget-instance';
+import {AjfReportSerializer} from '../serializers/report-serializer';
+import {createReportInstance} from '../utils/reports-instances/create-report-instance';
+import {automaticReport} from './automatic-report';
+
+const field = (id: number, name: string, fieldType: AjfFieldType, extra = {}) => ({
+  id,
+  parent: Math.floor(id / 10),
+  name,
+  label: name.toUpperCase(),
+  nodeType: AjfNodeType.AjfField,
+  fieldType,
+  ...extra,
+});
+
+const schema: any = {
+  choicesOrigins: [],
+  nodes: [
+    {
+      id: 1,
+      parent: 0,
+      name: 'main',
+      label: 'Main',
+      nodeType: AjfNodeType.AjfSlide,
+      nodes: [
+        field(10, 'age', AjfFieldType.Number),
+        field(11, 'note', AjfFieldType.String),
+        field(12, 'ok', AjfFieldType.Boolean),
+        field(13, 'rating', AjfFieldType.Range, {start: 1, end: 5}),
+        field(14, 'never', AjfFieldType.Number),
+      ],
+    },
+    {
+      id: 2,
+      parent: 1,
+      name: 'texts',
+      label: 'Texts',
+      nodeType: AjfNodeType.AjfSlide,
+      nodes: [field(20, 'comment', AjfFieldType.String)],
+    },
+    {
+      id: 3,
+      parent: 2,
+      name: 'children',
+      label: 'Children',
+      nodeType: AjfNodeType.AjfRepeatingSlide,
+      nodes: [field(30, 'weight', AjfFieldType.Number)],
+    },
+  ],
+};
+
+const forms = [
+  {age: 10, note: 'a', ok: true, rating: 3, weight__0: 2, weight__1: 4},
+  {age: 20, ok: false, rating: 5, weight__0: 6},
+  {age: 30, ok: true, weight__0: null},
+  {note: 'b'},
+];
+
+describe('automaticReport', () => {
+  let ts: TranslocoService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({imports: [AjfTranslocoModule.forRoot()]});
+    ts = TestBed.inject(TranslocoService);
+  });
+
+  const report = () => automaticReport({schema});
+  const content = () => report().content!.content as AjfWidget[];
+
+  it('lays out each slide as a title, a numeric table and a grid of at most 3 charts', () => {
+    const widgets = content();
+    // Main: title, table, grid; Texts: nothing to show; Children: title, table, grid.
+    expect(widgets.map(w => w.widgetType)).toEqual([
+      AjfWidgetType.Text,
+      AjfWidgetType.Column,
+      AjfWidgetType.Column,
+      AjfWidgetType.Text,
+      AjfWidgetType.Column,
+      AjfWidgetType.Column,
+    ]);
+    const grid = widgets[2] as AjfColumnWidget;
+    expect(grid.maxColumns).toBe(3);
+    // age, ok, rating, never: a card each; the string field has none.
+    expect(grid.content.length).toBe(4);
+  });
+
+  it('puts the numeric and range fields in one table with a column per statistic', () => {
+    const card = content()[1] as AjfColumnWidget;
+    const table = card.content[1] as AjfTableWidget;
+    expect(table.widgetType).toBe(AjfWidgetType.Table);
+    // header + age + rating + never
+    expect(table.dataset.length).toBe(4);
+    expect(table.dataset.every(row => row.length === 12)).toBe(true);
+  });
+
+  it('computes the statistics', () => {
+    const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
+    const tableOf = (idx: number) =>
+      (instance.content!.content[idx] as AjfColumnWidgetInstance)
+        .content[1] as AjfTableWidgetInstance;
+    const values = (idx: number) => tableOf(idx).data!.map(row => row.map(c => c.value));
+
+    const main = values(1);
+    expect(main[0]).toEqual([
+      'Field', 'N', 'Missing', 'Mean', 'Median', 'Mode', 'Std. dev.', 'Min', 'Q1', 'Q3', 'Max',
+      'Sum',
+    ]);
+    expect(main[1]).toEqual(['AGE', 3, 1, 20, 20, 10, 10, 10, 15, 25, 30, 60]);
+    expect(main[2].slice(0, 3)).toEqual(['RATING', 2, 2]);
+    // No answers: dashes, not NaN or Infinity.
+    expect(main[3]).toEqual(['NEVER', 0, 4, '–', '–', '–', '–', '–', '–', '–', '–', 0]);
+
+    // Repeating slide: 4 repetitions in all, 3 with a weight.
+    const children = values(4);
+    expect(children[1].slice(0, 4)).toEqual(['WEIGHT', 3, 1, 4]);
+  });
+
+  it('charts the distribution of a numeric field in 10 bins', () => {
+    const instance = createReportInstance(AjfReportSerializer.fromJson(report()), {forms}, ts);
+    const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
+    const card = grid.content[0] as AjfColumnWidgetInstance;
+    const chart = card.content[1] as AjfChartWidgetInstance;
+    expect(chart.data.labels!.length).toBe(10);
+    expect(chart.data.datasets![0].data).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 1]);
+    const never = (grid.content[3] as AjfColumnWidgetInstance)
+      .content[1] as AjfChartWidgetInstance;
+    expect(never.data.datasets![0].data).toEqual([]);
+  });
+});

@@ -156,6 +156,9 @@ export class AjfExpressionUtils {
     OP: {fn: OP},
     PERCENT: {fn: PERCENT},
     PERCENTAGE_CHANGE: {fn: PERCENTAGE_CHANGE},
+    QUANTILE: {fn: QUANTILE},
+    HISTOGRAM: {fn: HISTOGRAM},
+    HISTOGRAM_LABELS: {fn: HISTOGRAM_LABELS},
     REMOVE_DUPLICATES: {fn: REMOVE_DUPLICATES},
     REPEAT: {fn: REPEAT},
     ROUND: {fn: ROUND},
@@ -707,6 +710,102 @@ export function MODE(
     }
   }
   return NaN;
+}
+
+/**
+ * Computes the q-quantile (0 <= q <= 1) of the values of the field, interpolating linearly
+ * between the two closest ranks (the method of Excel's QUARTILE.INC).
+ * QUANTILE(forms, field, 0.25) is the first quartile, 0.5 the median, 0.75 the third quartile.
+ */
+export function QUANTILE(
+  forms: (Form | MainForm)[],
+  field: string,
+  q: number,
+  filter: Func | string = 'true',
+): number {
+  const values = getNumericValues(forms, field, filter).sort((a, b) => a - b);
+  if (values.length === 0 || q == null || isNaN(q) || q < 0 || q > 1) {
+    return NaN;
+  }
+  const pos = (values.length - 1) * q;
+  const lower = Math.floor(pos);
+  const upper = Math.ceil(pos);
+  return truncate10(values[lower] + (values[upper] - values[lower]) * (pos - lower));
+}
+
+/**
+ * The edges of `bins` equal-width bins spanning the values of the field,
+ * or a single bin when all values are equal; null when there are no values.
+ */
+function histogramEdges(values: number[], bins: number): number[] | null {
+  if (values.length === 0) {
+    return null;
+  }
+  // A loop, not Math.min(...values): spreading a large dataset overflows the call stack.
+  let min = values[0];
+  let max = values[0];
+  for (const val of values) {
+    min = val < min ? val : min;
+    max = val > max ? val : max;
+  }
+  const n = min === max ? 1 : Math.max(1, Math.floor(bins));
+  const width = (max - min) / n;
+  const edges: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    edges.push(i === n ? max : min + width * i);
+  }
+  return edges;
+}
+
+/**
+ * Splits the range [min, max] of the values of the field into `bins` equal-width bins
+ * and returns how many values fall in each one. Every bin includes its lower bound;
+ * the last one also includes the maximum. Returns [] when the field has no values.
+ */
+export function HISTOGRAM(
+  forms: (Form | MainForm)[],
+  field: string,
+  bins: number = 10,
+  filter: Func | string = 'true',
+): number[] {
+  const values = getNumericValues(forms, field, filter);
+  const edges = histogramEdges(values, bins);
+  if (edges == null) {
+    return [];
+  }
+  const n = edges.length - 1;
+  const counts: number[] = new Array(n).fill(0);
+  const min = edges[0];
+  const width = (edges[n] - min) / n;
+  for (const val of values) {
+    const idx = width === 0 ? 0 : Math.min(n - 1, Math.floor((val - min) / width));
+    counts[idx]++;
+  }
+  return counts;
+}
+
+/**
+ * The labels ("from – to") of the bins HISTOGRAM computes for the same arguments.
+ */
+export function HISTOGRAM_LABELS(
+  forms: (Form | MainForm)[],
+  field: string,
+  bins: number = 10,
+  filter: Func | string = 'true',
+): string[] {
+  const edges = histogramEdges(getNumericValues(forms, field, filter), bins);
+  if (edges == null) {
+    return [];
+  }
+  const fmt = (v: number) => `${round(v, 2)}`;
+  if (edges.length === 2 && edges[0] === edges[1]) {
+    return [fmt(edges[0])];
+  }
+  const labels: string[] = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    labels.push(`${fmt(edges[i])} – ${fmt(edges[i + 1])}`);
+  }
+  return labels;
 }
 
 export function buildDataset(

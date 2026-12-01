@@ -18,6 +18,9 @@ import {
   MODE,
   ROUND,
   GET_LABELS,
+  QUANTILE,
+  HISTOGRAM,
+  HISTOGRAM_LABELS,
 } from './expression-utils';
 
 const schema = {
@@ -197,6 +200,49 @@ describe('MEDIAN', () => {
     const resultY = MEDIAN(forms, 'dog_years');
     const dog_years_median = 7.5;
     expect(resultY).toBe(dog_years_median);
+  });
+});
+
+describe('QUANTILE', () => {
+  const values = [5, 7, 8, 11].map(v => ({x: v}));
+  it('interpolates between ranks', () => {
+    expect(QUANTILE(values, 'x', 0.25)).toBe(6.5);
+    expect(QUANTILE(values, 'x', 0.5)).toBe(7.5);
+    expect(QUANTILE(values, 'x', 0.75)).toBe(8.75);
+    expect(QUANTILE(values, 'x', 0)).toBe(5);
+    expect(QUANTILE(values, 'x', 1)).toBe(11);
+  });
+  it('reads the values of the repetitions', () => {
+    const repForms = [{reps: {s: [{x: 1}, {x: 3}]}}] as any;
+    expect(QUANTILE(repForms, 'x', 0.5)).toBe(2);
+  });
+  it('returns NaN with no values or a quantile outside [0, 1]', () => {
+    expect(QUANTILE([{y: 1}], 'x', 0.5)).toBeNaN();
+    expect(QUANTILE(values, 'x', 2)).toBeNaN();
+  });
+});
+
+describe('HISTOGRAM', () => {
+  const values = [0, 1, 2.5, 5, 9.99, 10].map(v => ({x: v}));
+  it('counts the values in equal-width bins, the maximum in the last one', () => {
+    expect(HISTOGRAM(values, 'x')).toEqual([1, 1, 1, 0, 0, 1, 0, 0, 0, 2]);
+    expect(HISTOGRAM(values, 'x', 2)).toEqual([3, 3]);
+  });
+  it('labels the bins', () => {
+    expect(HISTOGRAM_LABELS(values, 'x', 2)).toEqual(['0 – 5', '5 – 10']);
+    expect(HISTOGRAM_LABELS([{x: 1}, {x: 2}], 'x', 3)).toEqual([
+      '1 – 1.33',
+      '1.33 – 1.67',
+      '1.67 – 2',
+    ]);
+  });
+  it('uses a single bin when all values are equal', () => {
+    expect(HISTOGRAM([{x: 4}, {x: 4}], 'x')).toEqual([2]);
+    expect(HISTOGRAM_LABELS([{x: 4}, {x: 4}], 'x')).toEqual(['4']);
+  });
+  it('returns empty arrays with no values', () => {
+    expect(HISTOGRAM([{y: 1}], 'x')).toEqual([]);
+    expect(HISTOGRAM_LABELS([], 'x')).toEqual([]);
   });
 });
 

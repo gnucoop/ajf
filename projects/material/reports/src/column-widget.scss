@@ -1,3 +1,46 @@
 .ajf-column-container {
   width: 100%;
 }
+
+// A column widget with `maxColumns` lays its content out as a grid. The breakpoints are the
+// renderer's (900px, see forms/src/form.scss) and the form builder's (1024px).
+.ajf-column-container.ajf-column-grid {
+  display: grid;
+  gap: 16px;
+  align-items: stretch;
+
+  &.ajf-max-columns-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  &.ajf-max-columns-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  &.ajf-max-columns-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  &.ajf-max-columns-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (width <= 1024px) {
+    &.ajf-max-columns-3,
+    &.ajf-max-columns-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 900px) {
+    &.ajf-max-columns-2,
+    &.ajf-max-columns-3,
+    &.ajf-max-columns-4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  // No cell for a widget that renders nothing (hidden by its visibility condition) or for a card
+  // whose charts all have nothing to draw (chart-widget.ts): the cards after it move up.
+  > ajf-widget:empty,
+  > ajf-widget:has(ajf-chart-widget.ajf-chart-empty):not(:has(ajf-chart-widget:not(.ajf-chart-empty))) {
+    display: none;
+  }
+}

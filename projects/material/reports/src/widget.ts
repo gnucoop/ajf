@@ -131,6 +131,15 @@ export class AjfColumnWidgetComponent extends AjfBaseWidgetComponent<AjfColumnWi
   constructor(cdr: ChangeDetectorRef, el: ElementRef) {
     super(cdr, el);
   }
+
+  /** The grid classes when the widget sets `maxColumns`, see column-widget.scss. */
+  get gridClass(): string {
+    const max = Math.floor(Number(this.instance?.widget.maxColumns));
+    if (!(max >= 1)) {
+      return '';
+    }
+    return `ajf-column-grid ajf-max-columns-${Math.min(max, 4)}`;
+  }
 }
 
 @Component({

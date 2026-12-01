@@ -18,23 +18,11 @@ automatic-report-demo {
       align-self: auto;
     }
   }
-  .ajf-column-container {
-    ajf-widget {
-      .ajf-widget-content {
-        max-height: unset !important;
-      }
-      canvas {
-        height: inherit;
-        width: auto !important;
-        max-height: 600px;
-        margin: auto;
-      }
-    }
+  .ajf-column-container canvas {
+    max-height: 600px;
   }
-  ajf-report,
-  ajf-widget,
-  ajf-column {
-    display: block !important;
+  ajf-report {
+    display: block;
   }
   ajf-text {
     max-width: 100%;

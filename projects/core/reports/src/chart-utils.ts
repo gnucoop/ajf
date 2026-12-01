@@ -21,7 +21,7 @@
  */
 
 import {AjfChartType} from './interface/charts/chart-type';
-import {ChartType} from 'chart.js';
+import {ChartData, ChartType} from 'chart.js';
 
 export function chartToChartJsType(chartType?: AjfChartType): ChartType {
   switch (chartType) {
@@ -46,4 +46,17 @@ export function chartToChartJsType(chartType?: AjfChartType): ChartType {
     default:
       return 'line';
   }
+}
+
+/**
+ * True when a chart has nothing to draw: no dataset, or no dataset with a value other than
+ * 0, null or NaN. A point object (scatter, bubble) always counts as a value.
+ */
+export function isChartDataEmpty(data: ChartData | null | undefined): boolean {
+  const datasets = data?.datasets ?? [];
+  return !datasets.some(ds =>
+    ((ds?.data ?? []) as unknown[]).some(
+      v => v != null && (typeof v === 'object' || (Number(v) !== 0 && !isNaN(Number(v)))),
+    ),
+  );
 }

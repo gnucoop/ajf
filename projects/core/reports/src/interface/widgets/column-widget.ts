@@ -25,4 +25,10 @@ import {AjfWidgetWithContent} from './widget-with-content';
 
 export interface AjfColumnWidget extends AjfWidgetWithContent {
   widgetType: AjfWidgetType.Column;
+  /**
+   * When set, the content is laid out as a grid of at most this many columns (1 to 4),
+   * fewer on narrow screens: at most 2 up to 1024px wide, 1 up to 900px.
+   * When absent, the content is stacked.
+   */
+  maxColumns?: number;
 }
