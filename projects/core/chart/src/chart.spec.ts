@@ -51,6 +51,27 @@ describe('AjfChartComponent', () => {
     fixture.nativeElement.remove();
   });
 
+  it('draws new options and data on a chart already on screen', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({imports: [ChartHost]});
+    const fixture = TestBed.createComponent(ChartHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // New inputs, as a report evaluated again gives them: Chart.js has already marked the
+    // drawn datasets with a `_meta` that points back to the chart.
+    const component = fixture.componentInstance.chart;
+    component.options = {legend: {display: false}};
+    component.data = {labels: ['x', 'y'], datasets: [{data: [0.3, 2.05]}]};
+    component.ngOnChanges({options: {} as any, data: {} as any});
+
+    const chart = (component as any)._chart;
+    expect(chart.data.datasets[0].data).toEqual([2.05, 0.3]);
+    expect(chart.options.legend.display).toBe(false);
+    fixture.nativeElement.remove();
+  });
+
   /** Renders a bar chart with these options and data, and returns the Chart.js chart. */
   async function renderChart(options: any, data?: ChartData): Promise<any> {
     TestBed.resetTestingModule();

@@ -260,6 +260,8 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     return legend == null || legend === false ? null : legend;
   }
   legendItems: AjfChartLegendItem[] = [];
+  /** Whether the chart on screen was drawn for the html legend. */
+  private _withLegend = false;
   legendTotal = 0;
 
   constructor(
@@ -427,22 +429,19 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
   }
 
   private _updateChart(): void {
-    if (this._chart == null) {
+    // A chart with nothing to draw yet, or switching to or from the html legend (which sizes
+    // the canvas differently), is drawn anew.
+    if (this._chart == null || this.data == null || (this.legend != null) !== this._withLegend) {
       this._rebuildChart();
-    } else {
-      (<any>this._chart).options = this._withDefaults({
-        ...deepCopy((<any>this._chart).options),
-        ...deepCopy(this.options || {}),
-      });
-      this._chart.data = this._resolveColors(
-        this._withDefaultColors({
-          ...deepCopy(this._chart.data),
-          ...deepCopy(this.data),
-        }),
-      );
-      this._chart.update();
-      this._updateLegend();
+      return;
     }
+    // Built from the inputs, never copied from the chart: Chart.js keeps a `_meta` on every
+    // dataset it draws that points back to the chart, which a JSON copy cannot follow, and the
+    // options it holds are already merged with its defaults.
+    (<any>this._chart).options = this._withDefaults(this.options);
+    this._chart.data = this._resolveColors(this._withDefaultColors(this._fixData(this.data)));
+    this._chart.update();
+    this._updateLegend();
   }
 
   private _rebuildChart(): void {
@@ -485,6 +484,7 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
           options: this._withDefaults(this.options),
           plugins: [roundedBarsPlugin, valueLabelsPlugin],
         });
+        this._withLegend = this.legend != null;
       }
     }
     this._updateLegend();

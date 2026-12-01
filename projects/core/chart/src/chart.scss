@@ -32,6 +32,13 @@ ajf-chart {
       flex: none;
       width: min(180px, 100%);
       height: auto;
+
+      // Square, whatever a host sets on canvases (a `min-height` would stretch a pie into an
+      // oval): Chart.js gives it its size.
+      canvas {
+        min-height: 0;
+        max-height: none;
+      }
     }
 
     .ajf-chart-legend {
