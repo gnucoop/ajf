@@ -65,9 +65,13 @@ export const statsLabelStyle: AjfStyles = {
   textAlign: 'left',
   fontWeight: 600,
 };
-/** Mean, median and mode: a tint of the accent, readable on light and dark palettes. */
+/**
+ * Mean, median and mode: a tint of the accent, readable on light and dark palettes, with the
+ * figures centred in the tinted band.
+ */
 export const statsHighlightStyle: AjfStyles = {
   backgroundColor: 'color-mix(in srgb, var(--ajf-accent, #0f4c5c) 10%, transparent)',
+  textAlign: 'center',
 };
 const bgColor = [
   'rgba(54, 162, 235, 0.6)', // blue
