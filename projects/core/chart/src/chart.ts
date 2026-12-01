@@ -35,6 +35,8 @@ import {
 
 import {Chart, ChartData, ChartOptions, ChartType} from 'chart.js';
 
+import {AJF_CHART_BAR_RADIUS, ajfChartColor} from './palette';
+
 // We only need to set canvasDataUrl of the AjfChartWidgetInstance here,
 // avoid importing the actual interface because of the circular dependency:
 interface ChartWidgetInstance {
@@ -286,14 +288,16 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     if (this._chart == null) {
       this._rebuildChart();
     } else {
-      (<any>this._chart).options = {
+      (<any>this._chart).options = this._withDefaults({
         ...deepCopy((<any>this._chart).options),
         ...deepCopy(this.options || {}),
-      };
-      this._chart.data = this._resolveColors({
-        ...deepCopy(this._chart.data),
-        ...deepCopy(this.data),
       });
+      this._chart.data = this._resolveColors(
+        this._withDefaultColors({
+          ...deepCopy(this._chart.data),
+          ...deepCopy(this.data),
+        }),
+      );
       this._chart.update();
     }
   }
@@ -329,8 +333,8 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         const ctx = this._chartCanvasElement!.getContext('2d') as CanvasRenderingContext2D;
         this._chart = new Chart(ctx, {
           type: this.chartType,
-          data: this._resolveColors(this._fixData(this.data)),
-          options: this.options,
+          data: this._resolveColors(this._withDefaultColors(this._fixData(this.data))),
+          options: this._withDefaults(this.options),
           plugins: [roundedBarsPlugin],
         });
       }
@@ -391,5 +395,75 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
       this._renderer.removeChild(host, probe);
     }
     return {...data, datasets: resolvedDatasets};
+  }
+
+  /**
+   * The look every chart gets unless it says otherwise: rounded bar ends and bars measured
+   * from zero. Anything the chart's own options set is kept.
+   */
+  private _withDefaults(options: ChartOptions | undefined): ChartOptions {
+    // Copied branch by branch, not with deepCopy: options hold callbacks (tooltip formatters,
+    // tick callbacks) that a JSON copy would drop.
+    const res: any = {...(options || {})};
+    const type = this.chartType;
+    if (type !== 'bar' && type !== 'horizontalBar') {
+      return res;
+    }
+    const rectangle = {...res.elements?.rectangle};
+    if (rectangle.borderRadius == null) {
+      rectangle.borderRadius = AJF_CHART_BAR_RADIUS;
+    }
+    res.elements = {...res.elements, rectangle};
+    // The value axis: y for columns, x for horizontal bars.
+    const axis = type === 'bar' ? 'yAxes' : 'xAxes';
+    const scales: any[] = res.scales?.[axis] ?? [{}];
+    res.scales = {
+      ...res.scales,
+      [axis]: scales.map(scale => {
+        const ticks = {...scale?.ticks};
+        if (ticks.beginAtZero == null && ticks.min == null) {
+          ticks.beginAtZero = true;
+        }
+        return {...scale, ticks};
+      }),
+    };
+    return res;
+  }
+
+  /**
+   * Gives the palette colours (see palette.ts) to the datasets that set none, so a chart
+   * follows the host's theme rather than Chart.js' grey. A colour the dataset sets is kept.
+   */
+  private _withDefaultColors(data: ChartData): ChartData {
+    const datasets = data.datasets;
+    if (datasets == null || datasets.length === 0) {
+      return data;
+    }
+    const resDatasets = datasets.map((ds, i) => {
+      const res: any = {...ds};
+      const type = res.type || this.chartType;
+      if (type === 'pie' || type === 'doughnut' || type === 'polarArea') {
+        // One colour per slice.
+        if (res.backgroundColor == null) {
+          res.backgroundColor = (res.data || []).map((_: unknown, j: number) => ajfChartColor(j));
+        }
+      } else if (type === 'line' || type === 'radar') {
+        const color = ajfChartColor(i);
+        if (res.borderColor == null) {
+          res.borderColor = color;
+        }
+        if (res.pointBackgroundColor == null) {
+          res.pointBackgroundColor = color;
+        }
+        if (res.backgroundColor == null) {
+          res.backgroundColor = `color-mix(in srgb, ${color} 15%, transparent)`;
+        }
+      } else if (res.backgroundColor == null) {
+        // bar, horizontalBar, scatter, bubble: one colour per dataset.
+        res.backgroundColor = ajfChartColor(i);
+      }
+      return res;
+    });
+    return {...data, datasets: resDatasets};
   }
 }

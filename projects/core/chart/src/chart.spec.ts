@@ -50,22 +50,54 @@ describe('AjfChartComponent', () => {
     fixture.nativeElement.remove();
   });
 
-  it('rounds the bars only when borderRadius is set', async () => {
-    const barDraws = async (options: any) => {
-      TestBed.configureTestingModule({imports: [ChartHost]});
-      const fixture = TestBed.createComponent(ChartHost);
-      fixture.componentInstance.options = options;
-      document.body.appendChild(fixture.nativeElement);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      const chart = (fixture.componentInstance.chart as any)._chart;
-      const bar = chart.getDatasetMeta(0).data[0];
-      const own = Object.prototype.hasOwnProperty.call(bar, 'draw');
-      fixture.nativeElement.remove();
-      TestBed.resetTestingModule();
-      return own;
-    };
-    expect(await barDraws({})).toBe(false);
-    expect(await barDraws({elements: {rectangle: {borderRadius: 4}}})).toBe(true);
+  /** Renders a bar chart with these options and data, and returns the Chart.js chart. */
+  async function renderChart(options: any, data?: ChartData): Promise<any> {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({imports: [ChartHost]});
+    const fixture = TestBed.createComponent(ChartHost);
+    fixture.componentInstance.options = options;
+    if (data != null) {
+      fixture.componentInstance.data = data;
+    }
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const chart = (fixture.componentInstance.chart as any)._chart;
+    fixture.nativeElement.remove();
+    return chart;
+  }
+
+  it('rounds the bars unless the chart sets a radius of 0', async () => {
+    const ownDraw = (chart: any) =>
+      Object.prototype.hasOwnProperty.call(chart.getDatasetMeta(0).data[0], 'draw');
+    expect(ownDraw(await renderChart({}))).toBe(true);
+    expect(ownDraw(await renderChart({elements: {rectangle: {borderRadius: 0}}}))).toBe(false);
+  });
+
+  it('starts the value axis at zero unless the chart sets it', async () => {
+    const beginAtZero = (chart: any) => chart.options.scales.yAxes[0].ticks.beginAtZero;
+    expect(beginAtZero(await renderChart({}))).toBe(true);
+    const own = {scales: {yAxes: [{ticks: {beginAtZero: false}}]}};
+    expect(beginAtZero(await renderChart(own))).toBe(false);
+  });
+
+  it('keeps the callbacks of the options', async () => {
+    const label = () => 'custom';
+    const chart = await renderChart({tooltips: {callbacks: {label}}});
+    expect(chart.options.tooltips.callbacks.label).toBe(label);
+  });
+
+  it('gives the palette colours to the datasets that set none', async () => {
+    const chart = await renderChart(
+      {},
+      {
+        labels: ['a', 'b'],
+        datasets: [{data: [1, 2]}, {data: [3, 4], backgroundColor: 'rgb(9, 9, 9)'}, {data: [5, 6]}],
+      },
+    );
+    const colors = chart.data.datasets.map((ds: any) => ds.backgroundColor);
+    // The first and third get palette colours 1 and 3 (fallbacks, the host sets no tokens);
+    // the second keeps its own.
+    expect(colors).toEqual(['rgb(1, 2, 3)', 'rgb(9, 9, 9)', 'rgb(145, 115, 170)']);
   });
 });
