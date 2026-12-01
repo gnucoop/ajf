@@ -240,4 +240,8 @@ export const ESP: Translation = {
   '{{n}} answers': '{{n}} respuestas',
   '{{n}} missing value': '{{n}} faltante',
   '{{n}} missing values': '{{n}} faltantes',
+  'answers': 'respuestas',
+  'Other': 'Otros',
+  'more than one answer allowed': 'se admite más de una respuesta',
+  'mean {{n}}': 'media {{n}}',
 };

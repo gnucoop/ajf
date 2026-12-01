@@ -241,4 +241,8 @@ export const ITA: Translation = {
   '{{n}} answers': '{{n}} risposte',
   '{{n}} missing value': '{{n}} mancante',
   '{{n}} missing values': '{{n}} mancanti',
+  'answers': 'risposte',
+  'Other': 'Altro',
+  'more than one answer allowed': 'più risposte possibili',
+  'mean {{n}}': 'media {{n}}',
 };

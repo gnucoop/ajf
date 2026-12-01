@@ -3,4 +3,115 @@ ajf-chart {
   width: inherit;
   height: inherit;
   position: relative;
+  // The legend sits beside the chart or under it by the width of the chart's own box, not of
+  // the window: a card in a grid of three is narrow on a wide screen.
+  container-type: inline-size;
+
+  .ajf-chart-layout {
+    height: inherit;
+  }
+
+  .ajf-chart-canvas {
+    position: relative;
+    height: inherit;
+  }
+
+  .ajf-chart-with-legend {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    height: auto;
+
+    .ajf-chart-canvas {
+      flex: none;
+      width: min(220px, 100%);
+      height: auto;
+    }
+
+    .ajf-chart-legend {
+      align-self: stretch;
+    }
+  }
+
+  @container (min-width: 400px) {
+    .ajf-chart-with-legend {
+      flex-direction: row;
+      gap: 24px;
+
+      .ajf-chart-canvas {
+        width: 200px;
+      }
+
+      .ajf-chart-legend {
+        align-self: center;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+    }
+  }
+
+  // The total in the hole of a doughnut.
+  .ajf-chart-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    line-height: 1.15;
+  }
+
+  .ajf-chart-center-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ajf-text, inherit);
+  }
+
+  .ajf-chart-center-label {
+    font-size: 12px;
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
+
+  .ajf-chart-legend {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--ajf-text, inherit);
+  }
+
+  // Each entry lays its four parts on the grid of the list, so the columns line up.
+  .ajf-chart-legend-item {
+    display: contents;
+  }
+
+  .ajf-chart-legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .ajf-chart-legend-label {
+    overflow-wrap: anywhere;
+  }
+
+  .ajf-chart-legend-value,
+  .ajf-chart-legend-share {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ajf-chart-legend-share {
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
 }

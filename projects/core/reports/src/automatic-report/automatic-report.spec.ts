@@ -24,6 +24,7 @@ import {AjfFieldType, AjfNodeType} from '@ajf/core/forms';
 import {TestBed} from '@angular/core/testing';
 
 import {AjfTranslocoModule, TranslocoService} from '../../../transloco';
+import {AjfChartType} from '../interface/charts/chart-type';
 import {AjfChartWidget} from '../interface/widgets/chart-widget';
 import {AjfColumnWidget} from '../interface/widgets/column-widget';
 import {AjfTableWidget} from '../interface/widgets/table-widget';
@@ -178,7 +179,7 @@ describe('automaticReport', () => {
     expect(subtitles).toEqual([
       '3 answers · 1 missing',
       '3 answers · 1 missing',
-      '2 answers · 2 missing',
+      '2 answers · 2 missing · mean 4',
       '0 answers · 4 missing',
     ]);
     const children = instance.content!.content[5] as AjfColumnWidgetInstance;
@@ -201,7 +202,7 @@ describe('automaticReport', () => {
     const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
     const subtitles = grid.content.map(w => (w as AjfChartWidgetInstance).subtitle);
     expect(subtitles[0]).toBe('3 risposte · 1 mancante');
-    expect(subtitles[2]).toBe('2 risposte · 2 mancanti');
+    expect(subtitles[2]).toBe('2 risposte · 2 mancanti · media 4');
     ts.setActiveLang('ENG');
   });
 
@@ -214,8 +215,71 @@ describe('automaticReport', () => {
     );
     const grid = instance.content!.content[2] as AjfColumnWidgetInstance;
     const rating = grid.content[2] as AjfChartWidgetInstance;
-    // One dataset per value, 1 to 5.
-    expect(rating.data.datasets!.map(ds => ds.data![0])).toEqual([0, 0, 2, 0, 1]);
-    expect(rating.data.labels).toEqual(['']);
+    // One bar per value, 1 to 5, named under the bar.
+    expect(rating.data.datasets!.length).toBe(1);
+    expect(rating.data.datasets![0].data).toEqual([0, 0, 2, 0, 1]);
+    expect(rating.data.labels).toEqual(['1', '2', '3', '4', '5']);
+  });
+
+  it('chooses the chart by the field and its number of options', () => {
+    const choices = (n: number) =>
+      Array.from({length: n}, (_, i) => ({value: `c${i}`, label: `C${i}`}));
+    const choiceSchema: any = {
+      choicesOrigins: [
+        {type: 'fixed', name: 'few', choicesType: 'string', choices: choices(3)},
+        {type: 'fixed', name: 'many', choicesType: 'string', choices: choices(11)},
+      ],
+      nodes: [
+        {
+          id: 1,
+          parent: 0,
+          name: 'main',
+          label: 'Main',
+          nodeType: AjfNodeType.AjfSlide,
+          nodes: [
+            field(10, 'few', AjfFieldType.SingleChoice, {choicesOriginRef: 'few'}),
+            field(11, 'many', AjfFieldType.SingleChoice, {choicesOriginRef: 'many'}),
+            field(12, 'multi', AjfFieldType.MultipleChoice, {choicesOriginRef: 'few'}),
+            field(13, 'ok', AjfFieldType.Boolean),
+          ],
+        },
+      ],
+    };
+    const choiceForms = [
+      {few: 'c0', many: 'c10', multi: ['c0', 'c1'], ok: true},
+      {few: 'c0', many: 'c10', multi: ['c1'], ok: 'false'},
+      {few: 'c2', many: 'c3', multi: null, ok: null},
+    ];
+    const choiceReport = automaticReport({schema: choiceSchema});
+    const grid = (choiceReport.content!.content as AjfWidget[])[1] as AjfColumnWidget;
+    const charts = grid.content as AjfChartWidget[];
+    const plugins = (c: AjfChartWidget) => (c.options as any).plugins;
+    expect(charts.map(c => c.type)).toEqual([
+      AjfChartType.Doughnut,
+      AjfChartType.HorizontalBar,
+      AjfChartType.HorizontalBar,
+      AjfChartType.Doughnut,
+    ]);
+    // A doughnut keeps its options in order; bars are sorted, past 15 merged into "Other".
+    expect(charts.map(c => c.mainDataNumberThreshold)).toEqual([0, 15, 15, 0]);
+    expect(plugins(charts[0]).ajfLegend).toEqual({center: 'answers'});
+    expect(plugins(charts[1]).ajfValueLabels).toEqual({});
+
+    const instance = createReportInstance(
+      AjfReportSerializer.fromJson(choiceReport),
+      {forms: choiceForms},
+      ts,
+    );
+    const instances = (instance.content!.content[1] as AjfColumnWidgetInstance)
+      .content as AjfChartWidgetInstance[];
+    expect(instances[0].data.datasets![0].data).toEqual([2, 0, 1]);
+    expect(instances[1].data.datasets![0].data![10]).toBe(2);
+    expect(instances[2].data.datasets![0].data).toEqual([1, 2, 0]);
+    // The share of a multiple choice is of the respondents: 2, evaluated with the report.
+    expect((instances[2].options as any).plugins.ajfValueLabels.base).toBe(2);
+    expect(plugins(charts[2]).ajfValueLabels.base.formula).toContain('COUNT');
+    expect(instances[2].subtitle).toBe('2 answers · 1 missing · more than one answer allowed');
+    // Yes and no, also when stored as text.
+    expect(instances[3].data.datasets![0].data).toEqual([1, 1]);
   });
 });

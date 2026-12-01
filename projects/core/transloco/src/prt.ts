@@ -239,4 +239,8 @@ export const PRT: Translation = {
   '{{n}} answers': '{{n}} respostas',
   '{{n}} missing value': '{{n}} ausente',
   '{{n}} missing values': '{{n}} ausentes',
+  'answers': 'respostas',
+  'Other': 'Outros',
+  'more than one answer allowed': 'mais de uma resposta permitida',
+  'mean {{n}}': 'média {{n}}',
 };

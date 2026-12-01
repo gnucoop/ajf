@@ -238,4 +238,8 @@ export const ETH: Translation = {
   '{{n}} answers': '{{n}} መልሶች',
   '{{n}} missing value': '{{n}} የጎደለ',
   '{{n}} missing values': '{{n}} የጎደሉ',
+  'answers': 'መልሶች',
+  'Other': 'ሌላ',
+  'more than one answer allowed': 'ከአንድ በላይ መልስ ይፈቀዳል',
+  'mean {{n}}': 'አማካይ {{n}}',
 };

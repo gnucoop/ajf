@@ -163,23 +163,31 @@ export function widgetToWidgetInstance(
     wi.mainDataNumberThreshold = widget.mainDataNumberThreshold;
     wi.removeZeroValues = widget.removeZeroValues;
 
+    // Plugin options may be formulas: evaluated into this instance's options, so the widget
+    // keeps its formulas for the next evaluation (a filter, another context).
+    wi.options = widget.options;
     if (widget.options != null && widget.options.plugins != null) {
-      const plugins = widget.options.plugins;
-      const pluginNames = Object.keys(plugins);
-      pluginNames.forEach(pluginName => {
-        const plugin = plugins[pluginName];
-        const pluginOptions = Object.keys(plugin);
-        pluginOptions.forEach((pluginOptionName: string) => {
+      const plugins: {[name: string]: any} = {};
+      for (const pluginName of Object.keys(widget.options.plugins)) {
+        const plugin = widget.options.plugins[pluginName];
+        if (plugin == null || typeof plugin !== 'object') {
+          plugins[pluginName] = plugin;
+          continue;
+        }
+        const evaluated: {[name: string]: any} = {...plugin};
+        for (const pluginOptionName of Object.keys(plugin)) {
           const pluginOption = plugin[pluginOptionName];
           if (
             typeof pluginOption !== 'string' &&
             pluginOption != null &&
             pluginOption.formula != null
           ) {
-            plugin[pluginOptionName] = evaluateExpression(pluginOption.formula, context);
+            evaluated[pluginOptionName] = evaluateExpression(pluginOption.formula, context);
           }
-        });
-      });
+        }
+        plugins[pluginName] = evaluated;
+      }
+      wi.options = {...widget.options, plugins};
     }
   } else if (isTableWidget(widget) && isTableWidgetInstance(wi)) {
     wi.dataset = widget.dataset.map(row =>

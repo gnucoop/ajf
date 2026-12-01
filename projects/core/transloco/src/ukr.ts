@@ -240,4 +240,8 @@ export const UKR: Translation = {
   '{{n}} answers': '{{n}} відповідей',
   '{{n}} missing value': '{{n}} пропущено',
   '{{n}} missing values': '{{n}} пропущено',
+  'answers': 'відповідей',
+  'Other': 'Інше',
+  'more than one answer allowed': 'можна обрати кілька відповідей',
+  'mean {{n}}': 'середнє {{n}}',
 };

@@ -8,7 +8,7 @@
   >
     <ajf-chart
       [chartType]="instance.chartType"
-      [options]="instance.widget.options"
+      [options]="instance.options ?? instance.widget.options"
       [data]="instance.data"
       [mainDataNumberThreshold]="instance.mainDataNumberThreshold"
       [removeZeroValues]="instance.removeZeroValues"

@@ -20,7 +20,7 @@
  *
  */
 
-import {ChartData, ChartDataSets, ChartType} from 'chart.js';
+import {ChartData, ChartDataSets, ChartOptions, ChartType} from 'chart.js';
 
 import {AjfChartWidget} from '../widgets/chart-widget';
 import {AjfDataWidgetInstance} from './data-widget-instance';
@@ -61,6 +61,10 @@ export interface AjfChartWidgetInstance extends AjfDataWidgetInstance {
    * Chart data
    */
   data: ChartData;
+  /**
+   * The widget's chart options, with the formulas of its plugin options evaluated.
+   */
+  options?: ChartOptions;
 
   /**
    * Chart Labels

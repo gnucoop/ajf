@@ -21,19 +21,22 @@
  */
 
 import {deepCopy} from '@ajf/core/utils';
+import {TranslocoService} from '@ajf/core/transloco';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   Input,
   OnChanges,
   Renderer2,
   SimpleChanges,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 
-import {Chart, ChartData, ChartOptions, ChartType} from 'chart.js';
+import {Chart, ChartData, ChartDataSets, ChartOptions, ChartType} from 'chart.js';
 
 import {AJF_CHART_BAR_RADIUS, ajfChartColor} from './palette';
 
@@ -119,6 +122,99 @@ function drawRoundedBar(ctx: CanvasRenderingContext2D, vm: any, radius: number):
   }
 }
 
+/**
+ * The options of the value labels (`options.plugins.ajfValueLabels`): every bar shows its count
+ * and its share of `base`, "312 · 20%". `base` defaults to the sum of the bars; give the
+ * number of respondents for a question that takes more than one answer. Plain data, so a report
+ * saved as JSON can set it; `base` may be a formula, evaluated with the report.
+ */
+export interface AjfChartValueLabels {
+  base?: number;
+}
+
+/**
+ * The options of the side legend (`options.plugins.ajfLegend`) of a pie or doughnut: an html list
+ * of the slices with their counts and shares, beside the chart, or under it when its box is
+ * narrow. `center`, a translation key, puts the total in the hole of a doughnut over that word.
+ */
+export interface AjfChartLegend {
+  center?: string;
+}
+
+/** The transloco languages, as locales for number formatting. */
+const LOCALES: {[lang: string]: string} = {
+  ARA: 'ar',
+  ENG: 'en',
+  ESP: 'es',
+  ETH: 'am',
+  FRA: 'fr',
+  ITA: 'it',
+  PRT: 'pt',
+  UKR: 'uk',
+};
+
+function formatNumber(value: number, locale: string | undefined, digits = 0): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+/** "312 · 20%", or the count alone when there is no base to measure it against. */
+function valueLabel(value: number, base: number, locale: string | undefined): string {
+  const count = formatNumber(value, locale);
+  if (!(base > 0)) {
+    return count;
+  }
+  return `${count} · ${formatNumber((value / base) * 100, locale)}%`;
+}
+
+const valueLabelsPlugin = {
+  afterDatasetsDraw(chart: any): void {
+    const opts = chart.options?.plugins?.ajfValueLabels;
+    if (opts == null || opts === false) {
+      return;
+    }
+    const ctx: CanvasRenderingContext2D = chart.ctx;
+    const locale: string | undefined = opts.locale;
+    const datasets: any[] = chart.data?.datasets ?? [];
+    ctx.save();
+    ctx.font = `12px ${chart.options.defaultFontFamily ?? 'sans-serif'}`;
+    ctx.fillStyle = chart.options.defaultFontColor ?? '#666';
+    datasets.forEach((ds, i) => {
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden || (meta.type !== 'bar' && meta.type !== 'horizontalBar')) {
+        return;
+      }
+      const values: number[] = (ds.data ?? []).map((v: unknown) => Number(v) || 0);
+      const base = Number(opts.base) > 0 ? Number(opts.base) : values.reduce((a, b) => a + b, 0);
+      meta.data.forEach((bar: any, j: number) => {
+        const vm = bar._view;
+        const text = valueLabel(values[j], base, locale);
+        if (vm.width === undefined) {
+          // A horizontal bar: after its end.
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, Math.max(vm.x, vm.base) + 6, vm.y);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(text, vm.x, Math.min(vm.y, vm.base) - 4);
+        }
+      });
+    });
+    ctx.restore();
+  },
+};
+
+/** An entry of the side legend. */
+export interface AjfChartLegendItem {
+  label: string;
+  color: string;
+  value: number;
+  share: number;
+}
+
 @Component({
   selector: 'ajf-chart',
   templateUrl: 'chart.html',
@@ -156,7 +252,36 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
   private _chart: Chart | null = null;
   private _chartCanvasElement: HTMLCanvasElement | null = null;
 
-  constructor(private _el: ElementRef, private _renderer: Renderer2) {}
+  @ViewChild('canvasHost', {static: true}) private _canvasHost?: ElementRef<HTMLElement>;
+
+  /** The side legend options, when the chart asks for one (see AjfChartLegend). */
+  get legend(): AjfChartLegend | null {
+    const legend = (this.options as any)?.plugins?.ajfLegend;
+    return legend == null || legend === false ? null : legend;
+  }
+  legendItems: AjfChartLegendItem[] = [];
+  legendTotal = 0;
+
+  constructor(
+    private _el: ElementRef,
+    private _renderer: Renderer2,
+    private _cdr: ChangeDetectorRef,
+    private _ts: TranslocoService,
+  ) {}
+
+  /** A count, in the language of the page. */
+  formatCount(value: number): string {
+    return formatNumber(value, this._locale());
+  }
+
+  /** A share, as a percentage with one decimal: "49,1%". */
+  formatShare(share: number): string {
+    return `${formatNumber(share * 100, this._locale(), 1)}%`;
+  }
+
+  private _locale(): string | undefined {
+    return LOCALES[this._ts.getActiveLang()];
+  }
 
   ngAfterViewInit(): void {
     this._rebuildChart();
@@ -213,10 +338,13 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     const datasets = data.datasets;
     if (!datasets || !datasets.length) return data;
     if (datasets.length === 1 && datasets[0].data && datasets[0].data.length > 1) {
-      // pie, doughnut
+      // pie, doughnut, and a bar chart with one series: one entry per label.
+      // A colour per entry travels with it when the entries are sorted.
+      const colors = datasets[0].backgroundColor;
+      const colorAt = (idx: number) => (Array.isArray(colors) ? colors[idx] : colors);
       let rebuiltDatasets = datasets[0].data.map((value, idx) => {
         const label = data.labels && data.labels[idx] ? (data.labels[idx] as string) : '';
-        return {value: value as number, label};
+        return {value: value as number, label, color: colorAt(idx)};
       });
 
       if (this._mainDataNumberThreshold && this._mainDataNumberThreshold > 0) {
@@ -227,27 +355,40 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
           return 0;
         });
         const datasetsOverThreshold = sortedDatasets.splice(0, this._mainDataNumberThreshold);
-        const otherDataset = {...sortedDatasets[0]};
-        if (sortedDatasets.length && otherDataset.value) {
-          const otherDatasetsTotal = sortedDatasets
-            .map(sd => sd.value)
-            .reduce((total, num) => {
-              if (total != null && num != null) {
-                return +total + +num;
-              }
-              return 0;
-            });
-          otherDataset.value = otherDatasetsTotal;
-          otherDataset.label = 'Other';
-          rebuiltDatasets = [...datasetsOverThreshold, otherDataset];
+        // An "Other" of a single entry would only hide its name: it merges two or more.
+        if (sortedDatasets.length > 1) {
+          const otherDatasetsTotal = sortedDatasets.reduce(
+            (total, sd) => total + (+sd.value || 0),
+            0,
+          );
+          rebuiltDatasets = [
+            ...datasetsOverThreshold,
+            {
+              value: otherDatasetsTotal,
+              label: this._ts.translate('Other'),
+              color: sortedDatasets[0].color,
+            },
+          ];
         } else {
-          rebuiltDatasets = [...datasetsOverThreshold];
+          rebuiltDatasets = [...datasetsOverThreshold, ...sortedDatasets];
         }
       }
       if (this._removeZeroValues) {
         rebuiltDatasets = rebuiltDatasets.filter(ds => ds.value);
       }
-      const newDataset = [{...datasets[0], data: rebuiltDatasets.map(d => d.value)}];
+      const newDataset: ChartDataSets[] = [
+        {
+          ...datasets[0],
+          data: rebuiltDatasets.map(d => d.value),
+          ...(Array.isArray(colors)
+            ? {
+                backgroundColor: rebuiltDatasets.map(
+                  d => d.color,
+                ) as ChartDataSets['backgroundColor'],
+              }
+            : {}),
+        },
+      ];
       return {...data, labels: rebuiltDatasets.map(d => d.label), datasets: newDataset};
     } else {
       // bar, horizontalBar
@@ -261,7 +402,8 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         });
         const datasetsOverThreshold = sortedDatasets.splice(0, this._mainDataNumberThreshold);
         const otherDataset = {...sortedDatasets[0]};
-        if (sortedDatasets.length && otherDataset.data) {
+        // An "Other" of a single series would only hide its name: it merges two or more.
+        if (sortedDatasets.length > 1 && otherDataset.data) {
           const otherDatasetsTotal = sortedDatasets
             .map(sd => sd.data && sd.data[0])
             .reduce((total, num) => {
@@ -271,10 +413,10 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
               return 0;
             });
           otherDataset.data[0] = otherDatasetsTotal;
-          otherDataset.label = 'Other';
+          otherDataset.label = this._ts.translate('Other');
           rebuiltDatasets = [...datasetsOverThreshold, otherDataset];
         } else {
-          rebuiltDatasets = [...datasetsOverThreshold];
+          rebuiltDatasets = [...datasetsOverThreshold, ...sortedDatasets];
         }
       }
       if (this._removeZeroValues) {
@@ -299,6 +441,7 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         }),
       );
       this._chart.update();
+      this._updateLegend();
     }
   }
 
@@ -316,7 +459,9 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
       const widgetExportElement: HTMLElement = this._el.nativeElement.parentElement.parentElement;
       const height = widgetExportElement.clientHeight;
       const width = widgetExportElement.clientWidth;
-      if (widgetExportElement != null) {
+      if (this.legend != null) {
+        // Beside or above a legend the chart sizes itself to its own box (chart.scss).
+      } else if (widgetExportElement != null) {
         if (height > 0) {
           this._renderer.setStyle(this._el.nativeElement, 'height', `${height}px`);
           this._renderer.setStyle(this._chartCanvasElement, 'height', `${height}px`);
@@ -328,17 +473,47 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
         this._renderer.setStyle(this._chartCanvasElement, 'width', 'inherit');
         this._renderer.setStyle(this._chartCanvasElement, 'height', 'inherit');
       }
-      this._renderer.appendChild(this._el.nativeElement, this._chartCanvasElement);
+      this._renderer.appendChild(
+        this._canvasHost?.nativeElement ?? this._el.nativeElement,
+        this._chartCanvasElement,
+      );
       if (this.chartType != null) {
         const ctx = this._chartCanvasElement!.getContext('2d') as CanvasRenderingContext2D;
         this._chart = new Chart(ctx, {
           type: this.chartType,
           data: this._resolveColors(this._withDefaultColors(this._fixData(this.data))),
           options: this._withDefaults(this.options),
-          plugins: [roundedBarsPlugin],
+          plugins: [roundedBarsPlugin, valueLabelsPlugin],
         });
       }
     }
+    this._updateLegend();
+  }
+
+  /** The side legend, read from the data the chart draws: sorted, merged and coloured. */
+  private _updateLegend(): void {
+    const items: AjfChartLegendItem[] = [];
+    let total = 0;
+    const data: any = this._chart?.data;
+    if (this.legend != null && data?.datasets?.length) {
+      const ds = data.datasets[0];
+      const values: number[] = (ds.data ?? []).map((v: unknown) => Number(v) || 0);
+      total = values.reduce((a, b) => a + b, 0);
+      values.forEach((value, i) => {
+        const color = Array.isArray(ds.backgroundColor)
+          ? ds.backgroundColor[i]
+          : ds.backgroundColor;
+        items.push({
+          label: `${data.labels?.[i] ?? ''}`,
+          color: `${color ?? ''}`,
+          value,
+          share: total > 0 ? value / total : 0,
+        });
+      });
+    }
+    this.legendItems = items;
+    this.legendTotal = total;
+    this._cdr.markForCheck();
   }
 
   /**
@@ -406,6 +581,22 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     // tick callbacks) that a JSON copy would drop.
     const res: any = {...(options || {})};
     const type = this.chartType;
+    if (this.legend != null) {
+      // The html legend replaces the one Chart.js draws.
+      res.legend = {...res.legend, display: false};
+    }
+    const valueLabels = res.plugins?.ajfValueLabels;
+    if (valueLabels != null && valueLabels !== false) {
+      res.plugins = {...res.plugins, ajfValueLabels: {...valueLabels, locale: this._locale()}};
+      // Room for the labels: after the longest bar, or above the tallest.
+      const padding = {...res.layout?.padding};
+      if (type === 'horizontalBar' && padding.right == null) {
+        padding.right = 90;
+      } else if (type === 'bar' && padding.top == null) {
+        padding.top = 20;
+      }
+      res.layout = {...res.layout, padding};
+    }
     if (type !== 'bar' && type !== 'horizontalBar') {
       return res;
     }

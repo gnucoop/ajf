@@ -20,12 +20,14 @@
  *
  */
 
+import {AjfTranslocoModule} from '@ajf/core/transloco';
 import {NgModule} from '@angular/core';
 
 import {AjfChartComponent} from './chart';
 
 @NgModule({
   declarations: [AjfChartComponent],
+  imports: [AjfTranslocoModule],
   exports: [AjfChartComponent],
 })
 export class AjfChartModule {}

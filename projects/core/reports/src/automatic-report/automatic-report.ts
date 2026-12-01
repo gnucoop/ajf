@@ -61,18 +61,49 @@ const HISTOGRAM_BINS = 10;
 /** At most this many charts share a row (fewer on narrow screens, see AjfColumnWidget). */
 const MAX_CHARTS_PER_ROW = 3;
 
-const chartOptions = (type: AjfChartType) => ({
-  responsive: true,
-  maintainAspectRatio: true,
-  legend: {display: true, position: 'bottom' as const},
-  // Counts: a bar starts from zero, or a short bar reads as nothing at all. Not for a pie,
-  // which Chart.js would otherwise draw axes around.
-  ...(type === AjfChartType.Bar
-    ? {
-        scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]},
-      }
-    : {}),
-});
+/** A single choice field with at most this many options is a doughnut, with more it is bars. */
+const MAX_DOUGHNUT_SLICES = 6;
+
+/** Past this many bars, the smallest options merge into "Other" (two or more of them). */
+const MAX_BARS = 15;
+
+/**
+ * Options shared by every chart of the report. Chart.js' own legend is off: a doughnut has the
+ * html legend of ajf-chart, and the bars name their categories on the axis.
+ */
+function chartOptions(extra: {[key: string]: any} = {}): any {
+  return {responsive: true, maintainAspectRatio: true, legend: {display: false}, ...extra};
+}
+
+/** Ordered values (ratings, bins): vertical bars counted from zero in whole numbers. */
+function verticalBarOptions(): any {
+  return chartOptions({
+    scales: {
+      yAxes: [{ticks: {beginAtZero: true, precision: 0}}],
+      xAxes: [{gridLines: {display: false}}],
+    },
+  });
+}
+
+/**
+ * Categories: horizontal bars, each followed by its count and share ("312 · 20%") of `base`,
+ * the sum of the bars unless given. The chart grows with the number of bars.
+ */
+function horizontalBarOptions(bars: number, base?: string): any {
+  return chartOptions({
+    aspectRatio: Math.min(2, Math.max(0.6, 400 / (Math.min(bars, MAX_BARS + 1) * 28 + 40))),
+    scales: {
+      xAxes: [{ticks: {beginAtZero: true, precision: 0}}],
+      yAxes: [{gridLines: {display: false}}],
+    },
+    plugins: {ajfValueLabels: base == null ? {} : {base: {formula: base}}},
+  });
+}
+
+/** A few parts of a whole: a doughnut with the total in its hole and an html legend. */
+function doughnutOptions(): any {
+  return chartOptions({cutoutPercentage: 62, plugins: {ajfLegend: {center: 'answers'}}});
+}
 
 /**
  * The columns of the numeric fields table. `value` builds the expression of a cell from the
@@ -182,173 +213,161 @@ function createNumericStatsWidget(fields: AjfField[], countFunc: string): AjfWid
   } as Partial<AjfTableWidget> as AjfWidgetCreate);
 }
 
+/** A chart of one series: one value per label. */
+function chartWidget(
+  type: AjfChartType,
+  label: string,
+  labels: string,
+  data: string,
+  datasetOptions: {[key: string]: any},
+  options: any,
+  mainDataNumberThreshold: number,
+): AjfWidget {
+  return createWidget({
+    widgetType: AjfWidgetType.Chart,
+    type,
+    labels: {formula: labels},
+    dataset: [
+      createDataset({
+        label,
+        formula: [createFormula({formula: data})],
+        options: datasetOptions,
+      } as Partial<AjfDataset>),
+    ],
+    options,
+    // 0 keeps the values in their order; a number sorts them, largest first, and merges
+    // what is past it into "Other".
+    mainDataNumberThreshold,
+    styles: chartStyle,
+    exportable: true,
+  } as AjfWidgetCreate);
+}
+
+/**
+ * The field value as a list of texts, empty entries left out: what a choice is compared with,
+ * and what tells a respondent of a multiple choice (one answer at least).
+ */
+function answersOf(field: AjfField): string {
+  const v = `f.${field.name}`;
+  return `[].concat(${v} == null ? [] : ${v}).filter(a => a != null && a !== '').map(String)`;
+}
+
+/** The expression counting the answers that are (or include) the given choice value. */
+function choiceCount(field: AjfField, countFunc: string, value: unknown): string {
+  // Compared as text: a value stored as "3" is the choice 3.
+  return `${countFunc}(dataset, f => ${answersOf(field)}.indexOf(${JSON.stringify(
+    String(value),
+  )}) > -1)`;
+}
+
+function choiceLabels(field: AjfFieldWithChoices<any>): string {
+  return `[${field.choicesOrigin.choices.map(c => JSON.stringify(c.label ?? c.value)).join(', ')}]`;
+}
+
 /**
  * The distribution of a numeric field: [min, max] split into HISTOGRAM_BINS equal bins.
  */
 function createHistogramWidget(field: AjfField): AjfWidget {
-  return createWidget({
-    widgetType: AjfWidgetType.Chart,
-    type: AjfChartType.Bar,
-    labels: {formula: `HISTOGRAM_LABELS(dataset, "${field.name}", ${HISTOGRAM_BINS})`},
-    dataset: [
-      createDataset({
-        label: field.label || field.name,
-        formula: [
-          createFormula({formula: `HISTOGRAM(dataset, "${field.name}", ${HISTOGRAM_BINS})`}),
-        ],
-        options: {backgroundColor: backgroundColor[0]},
-      } as Partial<AjfDataset>),
-    ],
-    options: {...chartOptions(AjfChartType.Bar), legend: {display: false}},
-    // Keep the bins in order: by default the chart sorts bars by value.
-    mainDataNumberThreshold: 0,
-    styles: chartStyle,
-    exportable: true,
-  });
-}
-
-function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
-  return createWidget({
-    widgetType: AjfWidgetType.Chart,
-    type: AjfChartType.Pie,
-    labels: {formula: "['True', 'False']"},
-    dataset: [
-      createDataset({
-        label: 'true',
-        formula: [
-          createFormula({
-            formula: `[${countFunc}(dataset, f => f.${field.name} === true), ${countFunc}(dataset, f => f.${field.name} === false)]`,
-          }),
-        ],
-        options: {backgroundColor: booleanColors},
-      } as Partial<AjfDataset>),
-    ],
-    options: chartOptions(AjfChartType.Pie),
-    // Keep true and false in order: sorting the slices by value would leave the colours behind.
-    mainDataNumberThreshold: 0,
-    styles: chartStyle,
-    exportable: true,
-  });
-}
-
-function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: string): AjfWidget {
-  const choices = field.choicesOrigin.choices;
-  const dataset: AjfDataset[] = choices.map((c, index) =>
-    createDataset({
-      label: `${c.label}`,
-      formula: [
-        createFormula({
-          formula: `[${countFunc}(dataset, f => (f.${field.name} || []).indexOf("${c.value}") > -1)]`,
-        }),
-      ],
-      options: {
-        backgroundColor: backgroundColor[index],
-        stack: `Stack ${index}`,
-      },
-    } as Partial<AjfDataset>),
+  return chartWidget(
+    AjfChartType.Bar,
+    field.label || field.name,
+    `HISTOGRAM_LABELS(dataset, "${field.name}", ${HISTOGRAM_BINS})`,
+    `HISTOGRAM(dataset, "${field.name}", ${HISTOGRAM_BINS})`,
+    {backgroundColor: backgroundColor[0]},
+    verticalBarOptions(),
+    0,
   );
-
-  return createWidget({
-    widgetType: AjfWidgetType.Chart,
-    type: AjfChartType.Bar,
-    labels: {formula: `[]`},
-    dataset,
-    options: chartOptions(AjfChartType.Bar),
-    styles: chartStyle,
-    exportable: true,
-  });
 }
 
+/** Yes and no: a doughnut, yes first. */
+function createBooleanWidget(field: AjfField, countFunc: string): AjfWidget {
+  const v = `f.${field.name}`;
+  return chartWidget(
+    AjfChartType.Doughnut,
+    field.label || field.name,
+    "['True', 'False']",
+    `[${countFunc}(dataset, f => ${v} === true || ${v} === 'true'), ` +
+      `${countFunc}(dataset, f => ${v} === false || ${v} === 'false')]`,
+    {backgroundColor: booleanColors},
+    doughnutOptions(),
+    0,
+  );
+}
+
+/**
+ * One answer among a few options: a doughnut, slices in the options' order so that an option
+ * keeps its colour from chart to chart. Among many: horizontal bars, largest first.
+ */
 function createSingleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: string): AjfWidget {
   const choices = field.choicesOrigin.choices;
-  let dataset: AjfDataset[] = [];
-  let chartType = AjfChartType.Bar;
-  let labels = {formula: `[]`};
-
-  if (choices.length > 5) {
-    labels = {formula: `[${choices.map(c => `${JSON.stringify(c.label)}`)}]`};
-    chartType = AjfChartType.Pie;
-    dataset = [
-      createDataset({
-        label: field.label,
-        formula: [
-          createFormula({
-            formula: `[${choices
-              .map(choice => `${countFunc}(dataset, f => f.${field.name} === '${choice.value}')`)
-              .toString()}]`,
-          }),
-        ],
-        options: {backgroundColor},
-      } as Partial<AjfDataset>),
-    ];
-  } else {
-    dataset = choices.map((c, index) =>
-      createDataset({
-        label: `${c.label}`,
-        formula: [
-          createFormula({
-            formula: `[${countFunc}(dataset, f => f.${field.name} === '${c.value}')]`,
-          }),
-        ],
-        options: {
-          backgroundColor: backgroundColor[index],
-          stack: `Stack ${index}`,
-        },
-      } as Partial<AjfDataset>),
+  const data = `[${choices.map(c => choiceCount(field, countFunc, c.value)).join(', ')}]`;
+  if (choices.length <= MAX_DOUGHNUT_SLICES) {
+    return chartWidget(
+      AjfChartType.Doughnut,
+      field.label || field.name,
+      choiceLabels(field),
+      data,
+      {backgroundColor: choices.map((_, i) => backgroundColor[i])},
+      doughnutOptions(),
+      0,
     );
   }
-
-  return createWidget({
-    widgetType: AjfWidgetType.Chart,
-    type: chartType,
-    labels,
-    dataset,
-    options: chartOptions(chartType),
-    styles: chartStyle,
-    exportable: true,
-  });
+  return chartWidget(
+    AjfChartType.HorizontalBar,
+    field.label || field.name,
+    choiceLabels(field),
+    data,
+    {backgroundColor: backgroundColor[0]},
+    horizontalBarOptions(choices.length),
+    MAX_BARS,
+  );
 }
 
-/** The distribution of a range field: one bar per value, from start to end. */
+/**
+ * Any number of answers: horizontal bars, largest first. The shares are of the respondents,
+ * not of the answers, so they add up to more than 100%: a pie would misread them.
+ */
+function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: string): AjfWidget {
+  const choices = field.choicesOrigin.choices;
+  const respondents = `${countFunc}(dataset, f => ${answersOf(field)}.length > 0)`;
+  return chartWidget(
+    AjfChartType.HorizontalBar,
+    field.label || field.name,
+    choiceLabels(field),
+    `[${choices.map(c => choiceCount(field, countFunc, c.value)).join(', ')}]`,
+    {backgroundColor: backgroundColor[0]},
+    horizontalBarOptions(choices.length, respondents),
+    MAX_BARS,
+  );
+}
+
+/**
+ * A rating: one bar per value, from start to end, shaded from light to dark since the values
+ * are ordered.
+ */
 function createRangeWidget(field: AjfRangeField, countFunc: string): AjfWidget {
   const end = Number(field.end ?? 11);
   const start = Number(field.start ?? 1);
-  const choices: number[] = [];
+  const values: number[] = [];
   for (let i = start; i <= end; i++) {
-    choices.push(i);
+    values.push(i);
   }
-
-  // One unlabelled category: the field label is in the chart header already, and Chart.js
-  // would print it again under the bars.
-  const labels = {formula: `['']`};
   // Compared as numbers: a stored answer may be the text "3".
   const v = `f.${field.name}`;
   const isValue = (n: number) => `${v} != null && ${v} !== '' && Number(${v}) === ${n}`;
-  const dataset: AjfDataset[] = choices.map((_, index) =>
-    createDataset({
-      label: `${index + start}`,
-      formula: [
-        createFormula({
-          formula: `[${countFunc}(dataset, f => ${isValue(index + start)})]`,
-        }),
-      ],
-      options: {
-        backgroundColor: backgroundColor[index],
-        stack: `Stack ${index}`,
-      },
-    } as Partial<AjfDataset>),
+  const shade = (i: number) => {
+    const share = values.length > 1 ? 35 + Math.round((65 * i) / (values.length - 1)) : 100;
+    return `color-mix(in srgb, ${backgroundColor[0]} ${share}%, transparent)`;
+  };
+  return chartWidget(
+    AjfChartType.Bar,
+    field.label || field.name,
+    JSON.stringify(values.map(String)),
+    `[${values.map(n => `${countFunc}(dataset, f => ${isValue(n)})`).join(', ')}]`,
+    {backgroundColor: values.map((_, i) => shade(i))},
+    verticalBarOptions(),
+    0,
   );
-  return createWidget({
-    widgetType: AjfWidgetType.Chart,
-    type: AjfChartType.Bar,
-    labels,
-    dataset,
-    options: chartOptions(AjfChartType.Bar),
-    // Keep the values in order, from start to end, rather than sorted by count.
-    mainDataNumberThreshold: 0,
-    styles: chartStyle,
-    exportable: true,
-  });
 }
 
 /** The chart of a field, or null for a field type the report does not chart. */
@@ -371,6 +390,24 @@ function createFieldChart(field: AjfField, countFunc: string): AjfWidget | null 
 }
 
 /**
+ * What the subtitle adds after the counts, for some fields: that more than one answer was
+ * allowed, or the mean of a rating.
+ */
+function subtitleNote(field: AjfField): string {
+  switch (field.fieldType) {
+    case AjfFieldType.MultipleChoice:
+      return ` · [[TRANSLATE('more than one answer allowed')]]`;
+    case AjfFieldType.Range:
+      return (
+        `[[(m => (isFinite(m) ? ' · ' + TRANSLATE('mean {{n}}', {n: m}) : ''))` +
+        `(ROUND(MEAN(dataset, "${field.name}"), 2))]]`
+      );
+    default:
+      return '';
+  }
+}
+
+/**
  * A grid cell: the chart, in a card whose header holds the field label, how many answered and
  * how many did not, and the download action. The grid hides the card when the chart has nothing
  * to draw.
@@ -380,11 +417,12 @@ function createChartCard(field: AjfField, chart: AjfWidget, countFunc: string): 
   return {
     ...chart,
     title: labelHtml(field),
-    subtitle: `${countPhrase(answeredExpr, '{{n}} answer', '{{n}} answers')} · ${countPhrase(
-      missing(countFunc, answeredExpr),
-      '{{n}} missing value',
-      '{{n}} missing values',
-    )}`,
+    subtitle:
+      `${countPhrase(answeredExpr, '{{n}} answer', '{{n}} answers')} · ${countPhrase(
+        missing(countFunc, answeredExpr),
+        '{{n}} missing value',
+        '{{n}} missing values',
+      )}` + subtitleNote(field),
     styles: {...chart.styles, ...cardStyle},
   } as AjfWidget;
 }

@@ -39,8 +39,9 @@ describe('AjfChartComponent', () => {
     await fixture.whenStable();
 
     const dataset = (fixture.componentInstance.chart as any)._chart.data.datasets[0];
-    // Set on an ancestor; absent, so the fallback; a plain colour left as it is.
-    expect(dataset.backgroundColor).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)']);
+    // Set on an ancestor; absent, so the fallback; a plain colour left as it is. The bars are
+    // sorted largest first (2, then 1), and each keeps its colour.
+    expect(dataset.backgroundColor).toEqual(['rgb(4, 5, 6)', 'rgb(1, 2, 3)']);
     expect(dataset.borderColor).toBe('#ff0000');
     // The input is not rewritten.
     expect(fixture.componentInstance.data.datasets![0].backgroundColor).toEqual([

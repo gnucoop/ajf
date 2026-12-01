@@ -238,4 +238,8 @@ export const ENG: Translation = {
   '{{n}} answers': '{{n}} answers',
   '{{n}} missing value': '{{n}} missing',
   '{{n}} missing values': '{{n}} missing',
+  'answers': 'answers',
+  'Other': 'Other',
+  'more than one answer allowed': 'more than one answer allowed',
+  'mean {{n}}': 'mean {{n}}',
 };
