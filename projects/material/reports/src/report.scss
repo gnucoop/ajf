@@ -18,6 +18,15 @@ ajf-report {
     margin: 0;
   }
 
+  // A thin rule between the columns of a table.
+  ajf-table-widget,
+  ajf-paginated-table-widget {
+    th + th,
+    td + td {
+      border-left: 1px solid var(--ajf-border, rgb(128 128 128 / 30%));
+    }
+  }
+
   // The text of a report (an html sheet, an automatic report's slide titles): a typographic
   // hierarchy, no boxes, in the theme's colours so it reads on light and dark. The numbers and
   // figure labels are split out of the headings by `structureReportHeadings`.
