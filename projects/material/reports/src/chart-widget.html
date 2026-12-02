@@ -1,19 +1,35 @@
-@if (instance && !empty) {
-  <ajf-widget-export
-    [widgetType]="instance.widgetType"
-    [data]="instance.data"
-    [enable]="instance.exportable"
-    [title]="instance.title"
-    [subtitle]="instance.subtitle"
-  >
-    <ajf-chart
-      [chartType]="instance.chartType"
-      [options]="look.options"
-      [data]="instance.data"
-      [mainDataNumberThreshold]="instance.mainDataNumberThreshold"
-      [removeZeroValues]="instance.removeZeroValues"
-      [instance]="instance"
+@if (shown; as chart) {
+  @if (!empty) {
+    <ajf-widget-export
+      [widgetType]="chart.widgetType"
+      [data]="chart.data"
+      [enable]="chart.exportable"
+      [title]="chart.title"
+      [subtitle]="chart.subtitle"
     >
-    </ajf-chart>
-  </ajf-widget-export>
+      @if (breakdownOptions.length > 0) {
+        <ajf-chart-breakdown
+          ajfWidgetActions
+          [options]="breakdownOptions"
+          [selected]="breakdownBy"
+          (selectedChange)="breakDown($event)"
+        ></ajf-chart-breakdown>
+      }
+      @if (brokenEmpty) {
+        <div class="ajf-chart-breakdown-empty" role="status">
+          {{ 'No answers to both fields: choose another field, or None.' | transloco }}
+        </div>
+      } @else {
+        <ajf-chart
+          [chartType]="chart.chartType"
+          [options]="look.options"
+          [data]="chart.data"
+          [mainDataNumberThreshold]="chart.mainDataNumberThreshold"
+          [removeZeroValues]="chart.removeZeroValues"
+          [instance]="chart"
+        >
+        </ajf-chart>
+      }
+    </ajf-widget-export>
+  }
 }

@@ -244,6 +244,10 @@ export const ETH: Translation = {
   'compared with the previous value': 'ከቀዳሚው እሴት ጋር ሲነጻጸር',
   'n/a': 'የለም',
   'no previous value': 'ቀዳሚ እሴት የለም',
+  'Break down by': 'በዚህ ከፋፍል',
+  'None': 'ምንም',
+  'broken down by {{field}}': 'በ{{field}} የተከፋፈለ',
+  'No answers to both fields: choose another field, or None.': 'ለሁለቱም መስኮች መልስ የለም፦ ሌላ መስክ ይምረጡ፣ ወይም ምንም።',
   'more than one answer allowed': 'ከአንድ በላይ መልስ ይፈቀዳል',
   'mean {{n}}': 'አማካይ {{n}}',
 };

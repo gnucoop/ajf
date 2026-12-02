@@ -244,6 +244,10 @@ export const ENG: Translation = {
   'compared with the previous value': 'compared with the previous value',
   'n/a': 'n/a',
   'no previous value': 'no previous value',
+  'Break down by': 'Break down by',
+  'None': 'None',
+  'broken down by {{field}}': 'broken down by {{field}}',
+  'No answers to both fields: choose another field, or None.': 'No answers to both fields: choose another field, or None.',
   'more than one answer allowed': 'more than one answer allowed',
   'mean {{n}}': 'mean {{n}}',
 };

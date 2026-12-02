@@ -1,0 +1,45 @@
+<div class="ajf-breakdown" [class.ajf-breakdown-open]="open" (keydown)="onKeydown($event)">
+  <button
+    type="button"
+    class="ajf-export-btn ajf-breakdown-btn"
+    [class.ajf-breakdown-active]="selectedLabel !== null"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="open"
+    [attr.title]="'Break down by' | transloco"
+    (click)="toggle()"
+  >
+    <svg class="ajf-export-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 13.5V8m3.5 5.5V4m3.5 9.5V6.5m3.5 7V2.5" />
+    </svg>
+    <span class="ajf-breakdown-label">{{ selectedLabel ?? ('Break down by' | transloco) }}</span>
+    <svg class="ajf-export-chevron" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+    </svg>
+  </button>
+  @if (open) {
+    <div class="ajf-export-menu ajf-breakdown-menu" role="menu">
+      <div class="ajf-export-menu-title">{{ 'Break down by' | transloco }}</div>
+      <button
+        type="button"
+        role="menuitemradio"
+        class="ajf-breakdown-item"
+        [attr.aria-checked]="selected === null"
+        (click)="choose(null)"
+      >
+        {{ 'None' | transloco }}
+      </button>
+      <div class="ajf-export-separator" role="separator"></div>
+      @for (option of options; track option.name) {
+        <button
+          type="button"
+          role="menuitemradio"
+          class="ajf-breakdown-item"
+          [attr.aria-checked]="selected === option.name"
+          (click)="choose(option.name)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -162,6 +162,10 @@ export function widgetToWidgetInstance(
         : false;
     wi.mainDataNumberThreshold = widget.mainDataNumberThreshold;
     wi.removeZeroValues = widget.removeZeroValues;
+    if (widget.breakdown != null) {
+      wi.context = context;
+      wi.variables = variables;
+    }
 
     // Plugin options may be formulas: evaluated into this instance's options, so the widget
     // keeps its formulas for the next evaluation (a filter, another context).

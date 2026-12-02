@@ -244,6 +244,10 @@ export const ARA: Translation = {
   'compared with the previous value': 'مقارنة بالقيمة السابقة',
   'n/a': 'غير متاح',
   'no previous value': 'لا توجد قيمة سابقة',
+  'Break down by': 'تقسيم حسب',
+  'None': 'لا شيء',
+  'broken down by {{field}}': 'مقسّم حسب {{field}}',
+  'No answers to both fields: choose another field, or None.': 'لا توجد إجابات على كلا الحقلين: اختر حقلاً آخر، أو لا شيء.',
   'more than one answer allowed': 'يُسمح بأكثر من إجابة',
   'mean {{n}}': 'المتوسط {{n}}',
 };

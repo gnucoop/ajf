@@ -246,6 +246,10 @@ export const ESP: Translation = {
   'compared with the previous value': 'respecto al valor anterior',
   'n/a': 'n/d',
   'no previous value': 'sin valor anterior',
+  'Break down by': 'Desglosar por',
+  'None': 'Ninguno',
+  'broken down by {{field}}': 'desglosado por {{field}}',
+  'No answers to both fields: choose another field, or None.': 'No hay respuestas a ambos campos: elige otro campo, o Ninguno.',
   'more than one answer allowed': 'se admite más de una respuesta',
   'mean {{n}}': 'media {{n}}',
 };

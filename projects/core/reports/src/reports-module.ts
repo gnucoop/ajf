@@ -26,6 +26,7 @@ import {NgModule} from '@angular/core';
 
 import {AjfGetColumnContentPipe} from './get-column-content';
 import {AjfReportStringIdentifierPipe} from './report-string-identifier';
+import {AjfChartBreakdownMenu} from './chart-breakdown';
 import {AjfWidgetExport} from './widget-export';
 import {AjfWidgetHost} from './widget-host';
 
@@ -35,8 +36,15 @@ import {AjfWidgetHost} from './widget-host';
     AjfReportStringIdentifierPipe,
     AjfWidgetHost,
     AjfWidgetExport,
+    AjfChartBreakdownMenu,
   ],
   imports: [CommonModule, AjfTranslocoModule],
-  exports: [AjfGetColumnContentPipe, AjfReportStringIdentifierPipe, AjfWidgetHost, AjfWidgetExport],
+  exports: [
+    AjfGetColumnContentPipe,
+    AjfReportStringIdentifierPipe,
+    AjfWidgetHost,
+    AjfWidgetExport,
+    AjfChartBreakdownMenu,
+  ],
 })
 export class AjfReportsModule {}

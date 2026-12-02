@@ -246,6 +246,10 @@ export const UKR: Translation = {
   'compared with the previous value': 'порівняно з попереднім значенням',
   'n/a': 'н/д',
   'no previous value': 'немає попереднього значення',
+  'Break down by': 'Розбити за',
+  'None': 'Немає',
+  'broken down by {{field}}': 'з розбивкою за {{field}}',
+  'No answers to both fields: choose another field, or None.': 'Немає відповідей на обидва поля: виберіть інше поле або «Немає».',
   'more than one answer allowed': 'можна обрати кілька відповідей',
   'mean {{n}}': 'середнє {{n}}',
 };

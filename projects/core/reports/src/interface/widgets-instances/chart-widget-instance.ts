@@ -20,7 +20,10 @@
  *
  */
 
+import {AjfContext} from '@ajf/core/models';
 import {ChartData, ChartDataSets, ChartOptions, ChartType} from 'chart.js';
+
+import {AjfReportVariable} from '../reports/report-variable';
 
 import {AjfChartWidget} from '../widgets/chart-widget';
 import {AjfDataWidgetInstance} from './data-widget-instance';
@@ -71,4 +74,11 @@ export interface AjfChartWidgetInstance extends AjfDataWidgetInstance {
    */
   labels: string[];
   canvasDataUrl?(): string;
+
+  /**
+   * The context the chart was evaluated in, and the report's variables: kept when the chart can
+   * be broken down by another field, to evaluate the chart that shows it.
+   */
+  context?: AjfContext;
+  variables?: AjfReportVariable[];
 }

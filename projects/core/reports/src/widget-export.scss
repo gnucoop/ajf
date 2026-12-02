@@ -17,8 +17,13 @@ ajf-widget-export {
     height: 100%;
   }
 
+  // The title and the actions side by side; in a card too narrow for both, the actions wrap
+  // under the title, together, to the right.
   .ajf-widget-header {
+    container: ajf-widget-header / inline-size;
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -27,7 +32,13 @@ ajf-widget-export {
 
   .ajf-widget-heading {
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 1 1 120px;
+  }
+
+  .ajf-widget-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
   }
 
   // "Figura 1", above the title.
@@ -76,6 +87,103 @@ ajf-widget-export {
   .ajf-export {
     position: relative;
     flex: 0 0 auto;
+  }
+
+  // "Break down by" (chart-breakdown.ts), before the download: the same button and menu.
+  // Its menu hangs from the right edge of the header, inside the card on a narrow screen.
+  .ajf-breakdown {
+    position: static;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .ajf-breakdown-btn {
+    max-width: 100%;
+
+    .ajf-breakdown-open & {
+      border-color: var(--ajf-text, currentColor);
+    }
+
+    // Broken down: the field's name on the button, in the accent.
+    &.ajf-breakdown-active {
+      border-color: var(--ajf-accent, #0f4c5c);
+      color: var(--ajf-accent-ink, var(--ajf-accent, #0f4c5c));
+      background: color-mix(
+        in srgb,
+        var(--ajf-accent, #0f4c5c) 10%,
+        var(--ajf-surface, transparent)
+      );
+    }
+  }
+
+  .ajf-breakdown-open .ajf-export-chevron {
+    transform: rotate(180deg);
+  }
+
+  .ajf-breakdown-label {
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // In a narrow card (a grid of three) the title keeps its room: the button shows its icon
+  // only, in the accent once a field is chosen, which the subtitle names.
+  @container ajf-widget-header (max-width: 520px) {
+    .ajf-breakdown-label {
+      display: none;
+    }
+  }
+
+  .ajf-breakdown-menu {
+    min-width: min(220px, 100%);
+    max-width: min(320px, 100%);
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  .ajf-breakdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+
+    // A check before the chosen entry, room for it before the others.
+    &::before {
+      content: '';
+      flex: none;
+      width: 12px;
+      height: 6px;
+      margin-top: -3px;
+      border: solid transparent;
+      border-width: 0 0 2px 2px;
+      transform: rotate(-45deg);
+    }
+
+    &[aria-checked='true'] {
+      font-weight: 600;
+
+      &::before {
+        border-color: var(--ajf-accent, #0f4c5c);
+      }
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentColor 7%, transparent);
+      outline: none;
+    }
   }
 
   .ajf-export-btn {

@@ -247,6 +247,10 @@ export const ITA: Translation = {
   'compared with the previous value': 'rispetto al valore precedente',
   'n/a': 'n.d.',
   'no previous value': 'nessun valore precedente',
+  'Break down by': 'Suddividi',
+  'None': 'Nessuno',
+  'broken down by {{field}}': 'suddiviso per {{field}}',
+  'No answers to both fields: choose another field, or None.': 'Nessuna risposta a entrambi i campi: scegli un altro campo, o Nessuno.',
   'more than one answer allowed': 'più risposte possibili',
   'mean {{n}}': 'media {{n}}',
 };

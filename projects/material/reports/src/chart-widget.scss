@@ -1,3 +1,18 @@
 ajf-chart-widget.ajf-chart-empty {
   display: none !important;
 }
+
+// A breakdown with nothing to draw: the card keeps its height and its menu, with a note.
+ajf-chart-widget .ajf-chart-breakdown-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 16px;
+  border: 1px dashed var(--ajf-border, rgb(128 128 128 / 30%));
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+}

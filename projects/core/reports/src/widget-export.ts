@@ -333,7 +333,9 @@ export class AjfWidgetExport {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.menuOpen && !this._el.nativeElement.contains(event.target as Node)) {
+    // Outside the download menu: the header may hold other actions (ajfWidgetActions).
+    const menu = this._el.nativeElement.querySelector('.ajf-export');
+    if (this.menuOpen && !(menu ?? this._el.nativeElement).contains(event.target as Node)) {
       this.closeMenu(false);
     }
   }
@@ -371,7 +373,7 @@ export class AjfWidgetExport {
   }
 
   private _trigger(): HTMLElement | null {
-    return this._el.nativeElement.querySelector('.ajf-export-btn[aria-haspopup]');
+    return this._el.nativeElement.querySelector('.ajf-export > .ajf-export-btn[aria-haspopup]');
   }
 
   private _items(): HTMLElement[] {

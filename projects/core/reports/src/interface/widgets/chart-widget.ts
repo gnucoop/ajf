@@ -63,4 +63,28 @@ export interface AjfChartWidget extends AjfDataWidget {
    * If true remove zero values from the chart dataset
    */
   removeZeroValues?: boolean;
+
+  /**
+   * The fields the chart can be broken down by ("Break down by" in its header): the automatic
+   * report sets it on the chart of a categorical field. See `breakdownChartWidget`.
+   */
+  breakdown?: AjfChartBreakdown;
+}
+
+/** A categorical field, as the "Break down by" of a chart knows it. */
+export interface AjfBreakdownField {
+  label: string;
+  kind: 'boolean' | 'single' | 'multiple';
+  choices: {value: unknown; label: string}[];
+}
+
+/**
+ * What a chart can be broken down by: the field it charts, how its answers are counted and the
+ * names of the fields offered. The fields themselves are in the report variable `ajf_fields`
+ * (`AJF_BREAKDOWN_FIELDS`), a map from field name to `AjfBreakdownField`.
+ */
+export interface AjfChartBreakdown {
+  field: string;
+  countFunc: 'COUNT_FORMS' | 'COUNT_REPS';
+  by: string[];
 }

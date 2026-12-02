@@ -245,6 +245,10 @@ export const PRT: Translation = {
   'compared with the previous value': 'em relação ao valor anterior',
   'n/a': 'n/d',
   'no previous value': 'sem valor anterior',
+  'Break down by': 'Desagregar por',
+  'None': 'Nenhum',
+  'broken down by {{field}}': 'desagregado por {{field}}',
+  'No answers to both fields: choose another field, or None.': 'Sem respostas a ambos os campos: escolha outro campo, ou Nenhum.',
   'more than one answer allowed': 'mais de uma resposta permitida',
   'mean {{n}}': 'média {{n}}',
 };

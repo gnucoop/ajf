@@ -32,12 +32,19 @@ import {
 } from '@ajf/core/forms';
 import {createFormula} from '@ajf/core/models';
 
+import {
+  AJF_BREAKDOWN_FIELDS,
+  AJF_BREAKDOWN_MAX_VALUES,
+  answersOf,
+  choiceMatch,
+} from '../breakdown-chart';
 import {AJF_DOUGHNUT_CUTOUT} from '../chart-utils';
 import {AjfChartType} from '../interface/charts/chart-type';
 import {AjfDataset} from '../interface/dataset/dataset';
 import {AjfTableDataset} from '../interface/dataset/table-dataset';
 import {AjfReport} from '../interface/reports/report';
 import {AjfStyles} from '../interface/styles';
+import {AjfBreakdownField, AjfChartWidget} from '../interface/widgets/chart-widget';
 import {AjfTableWidget} from '../interface/widgets/table-widget';
 import {AjfWidget} from '../interface/widgets/widget';
 import {AjfWidgetType} from '../interface/widgets/widget-type';
@@ -247,21 +254,9 @@ function chartWidget(
   } as AjfWidgetCreate);
 }
 
-/**
- * The field value as a list of texts, empty entries left out: what a choice is compared with,
- * and what tells a respondent of a multiple choice (one answer at least).
- */
-function answersOf(field: AjfField): string {
-  const v = `f.${field.name}`;
-  return `[].concat(${v} == null ? [] : ${v}).filter(a => a != null && a !== '').map(String)`;
-}
-
 /** The expression counting the answers that are (or include) the given choice value. */
 function choiceCount(field: AjfField, countFunc: string, value: unknown): string {
-  // Compared as text: a value stored as "3" is the choice 3.
-  return `${countFunc}(dataset, f => ${answersOf(field)}.indexOf(${JSON.stringify(
-    String(value),
-  )}) > -1)`;
+  return `${countFunc}(dataset, f => ${choiceMatch(field.name, 'single', value)})`;
 }
 
 function choiceLabels(field: AjfFieldWithChoices<any>): string {
@@ -333,7 +328,7 @@ function createSingleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: st
  */
 function createMultipleChoiceWidget(field: AjfFieldWithChoices<any>, countFunc: string): AjfWidget {
   const choices = field.choicesOrigin.choices;
-  const respondents = `${countFunc}(dataset, f => ${answersOf(field)}.length > 0)`;
+  const respondents = `${countFunc}(dataset, f => ${answersOf(field.name)}.length > 0)`;
   return chartWidget(
     AjfChartType.HorizontalBar,
     field.label || field.name,
@@ -431,6 +426,39 @@ function createChartCard(field: AjfField, chart: AjfWidget, countFunc: string): 
   } as AjfWidget;
 }
 
+/**
+ * A boolean or choice field as "Break down by" knows it: its label, its kind and its values,
+ * labelled as its chart labels them. Null for any other field.
+ */
+function breakdownField(field: AjfField): AjfBreakdownField | null {
+  const label = field.label || field.name;
+  if (field.fieldType === AjfFieldType.Boolean) {
+    return {
+      label,
+      kind: 'boolean',
+      choices: [
+        {value: true, label: 'True'},
+        {value: false, label: 'False'},
+      ],
+    };
+  }
+  if (
+    field.fieldType !== AjfFieldType.SingleChoice &&
+    field.fieldType !== AjfFieldType.MultipleChoice
+  ) {
+    return null;
+  }
+  const choices = (field as AjfFieldWithChoices<any>).choicesOrigin?.choices ?? [];
+  if (choices.length === 0) {
+    return null;
+  }
+  return {
+    label,
+    kind: field.fieldType === AjfFieldType.SingleChoice ? 'single' : 'multiple',
+    choices: choices.map(c => ({value: c.value, label: String(c.label ?? c.value)})),
+  };
+}
+
 function isNumericField(field: AjfField): boolean {
   return (
     field.fieldType === AjfFieldType.Number ||
@@ -460,7 +488,25 @@ export function automaticReport(formSchema: {schema: Partial<AjfForm>; id?: stri
   }
   report.variables.push({name: 'dataset', formula: {formula: 'BUILD_DATASET(forms)'}});
 
-  for (const slide of form.nodes as AjfNode[]) {
+  // The categorical fields, for "Break down by": those of the main form, and those of each
+  // repeating slide, whose repetitions also see the fields of their form.
+  const slides = form.nodes as AjfNode[];
+  const breakdownFields: {[name: string]: AjfBreakdownField} = {};
+  const mainFields: string[] = [];
+  for (const slide of slides) {
+    for (const field of ((slide as any).nodes || []) as AjfField[]) {
+      const entry = breakdownField(field);
+      if (entry != null) {
+        breakdownFields[field.name] = entry;
+        if (slide.nodeType !== AjfNodeType.AjfRepeatingSlide) {
+          mainFields.push(field.name);
+        }
+      }
+    }
+  }
+  let canBreakDown = false;
+
+  for (const slide of slides) {
     const countFunc =
       slide.nodeType === AjfNodeType.AjfRepeatingSlide ? 'COUNT_REPS' : 'COUNT_FORMS';
     const fields = ((slide as any).nodes || []) as AjfField[];
@@ -475,7 +521,24 @@ export function automaticReport(formSchema: {schema: Partial<AjfForm>; id?: stri
     for (const field of fields) {
       const chart = createFieldChart(field, countFunc);
       if (chart != null) {
-        cards.push(createChartCard(field, chart, countFunc));
+        const card = createChartCard(field, chart, countFunc) as AjfChartWidget;
+        if (breakdownFields[field.name] != null) {
+          const candidates =
+            slide.nodeType === AjfNodeType.AjfRepeatingSlide
+              ? [...mainFields, ...fields.map(f => f.name)]
+              : mainFields;
+          const by = candidates.filter(
+            name =>
+              name !== field.name &&
+              breakdownFields[name] != null &&
+              breakdownFields[name].choices.length <= AJF_BREAKDOWN_MAX_VALUES,
+          );
+          if (by.length > 0) {
+            card.breakdown = {field: field.name, countFunc: countFunc as 'COUNT_FORMS', by};
+            canBreakDown = true;
+          }
+        }
+        cards.push(card);
       }
     }
     if (cards.length > 0) {
@@ -497,6 +560,13 @@ export function automaticReport(formSchema: {schema: Partial<AjfForm>; id?: stri
       });
       reportWidgets.push(slideTitleWidget, ...slideWidgets);
     }
+  }
+
+  if (canBreakDown) {
+    report.variables.push({
+      name: AJF_BREAKDOWN_FIELDS,
+      formula: {formula: JSON.stringify(breakdownFields)},
+    });
   }
 
   report.content = createReportContainer({content: [...reportWidgets], styles: {}});

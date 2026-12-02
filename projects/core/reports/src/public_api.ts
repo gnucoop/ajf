@@ -21,6 +21,8 @@
  */
 
 export * from './base-widget';
+export * from './breakdown-chart';
+export * from './chart-breakdown';
 export * from './chart-utils';
 export * from './get-column-content';
 export * from './report-headings';

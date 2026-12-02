@@ -246,6 +246,10 @@ export const FRA: Translation = {
   'compared with the previous value': 'par rapport à la valeur précédente',
   'n/a': 'n.d.',
   'no previous value': 'aucune valeur précédente',
+  'Break down by': 'Ventiler par',
+  'None': 'Aucun',
+  'broken down by {{field}}': 'ventilé par {{field}}',
+  'No answers to both fields: choose another field, or None.': 'Aucune réponse aux deux champs : choisissez un autre champ, ou Aucun.',
   'more than one answer allowed': 'plusieurs réponses possibles',
   'mean {{n}}': 'moyenne {{n}}',
 };
