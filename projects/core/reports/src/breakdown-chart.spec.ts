@@ -167,6 +167,26 @@ describe('breakdownChartWidget', () => {
     expect(byArea.data.datasets![0].data![1]).toBe(1);
   });
 
+  it('keeps the groups of the chart it replaces, the rest in Other', () => {
+    const city = instances()(2)[3];
+    const widget = breakdownChartWidget(
+      {...city.widget, mainDataNumberThreshold: 2},
+      'area',
+      city.context![AJF_BREAKDOWN_FIELDS],
+      city.data.datasets![0].data as number[],
+      'Altro',
+    ) as AjfChartWidget;
+    const byArea = widgetToWidgetInstance(widget, city.context!, ts) as AjfChartWidgetInstance;
+    // c1 (2 forms) and c8 (1 form), largest first; the other seven in one group.
+    expect(byArea.data.labels).toEqual(['C1', 'C8', 'Altro']);
+    expect(byArea.chartType).toBe('bar');
+    expect(byArea.data.datasets!.map(d => d.data)).toEqual([
+      [1, 1, 0],
+      [0, 0, 0],
+      [1, 0, 0],
+    ]);
+  });
+
   it('counts repetitions with the fields of their form', () => {
     const school = instances()(4)[0];
     const byArea = broken(school, 'area');

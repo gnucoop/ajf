@@ -91,7 +91,14 @@ export class AjfChartWidgetComponent extends AjfBaseWidgetComponent<AjfChartWidg
     this.breakdownBy = name;
     this._broken = undefined;
     if (name != null && instance?.context != null) {
-      const widget = breakdownChartWidget(instance.widget, name, this._fields());
+      // The groups of the chart on screen, its "Other" included.
+      const widget = breakdownChartWidget(
+        instance.widget,
+        name,
+        this._fields(),
+        instance.data?.datasets?.[0]?.data as unknown[] | undefined,
+        this._ts.translate('Other'),
+      );
       if (widget != null) {
         const broken = widgetToWidgetInstance(
           widget,
