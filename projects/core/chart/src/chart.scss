@@ -14,6 +14,13 @@ ajf-chart {
   .ajf-chart-canvas {
     position: relative;
     height: inherit;
+
+    // Chart.js gives the canvas its size. A host's `min-height` or `max-height` on canvases
+    // would stretch the drawing (a pie into an oval, bars and lettering into tall narrow ones).
+    canvas {
+      min-height: 0;
+      max-height: none;
+    }
   }
 
   // The chart and its legend as one group, centred in the card: the chart about as tall as the
@@ -32,13 +39,6 @@ ajf-chart {
       flex: none;
       width: min(180px, 100%);
       height: auto;
-
-      // Square, whatever a host sets on canvases (a `min-height` would stretch a pie into an
-      // oval): Chart.js gives it its size.
-      canvas {
-        min-height: 0;
-        max-height: none;
-      }
     }
 
     .ajf-chart-legend {
