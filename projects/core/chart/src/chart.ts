@@ -457,8 +457,14 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
     if (this.data != null) {
       this._chartCanvasElement = this._renderer.createElement('canvas');
       const widgetExportElement: HTMLElement = this._el.nativeElement.parentElement.parentElement;
+      // Measured without the chart: a box as tall as its content would give back the height of
+      // the chart drawn before, or of its legend, and the new chart would overflow it.
+      const host = this._el.nativeElement;
+      this._renderer.removeStyle(host, 'height');
+      this._renderer.setStyle(host, 'display', 'none');
       const height = widgetExportElement.clientHeight;
       const width = widgetExportElement.clientWidth;
+      this._renderer.removeStyle(host, 'display');
       if (this.legend != null) {
         // Beside or above a legend the chart sizes itself to its own box (chart.scss).
       } else if (widgetExportElement != null) {
