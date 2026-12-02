@@ -60,12 +60,17 @@
     }
   }
 
-  // Charts share a row; a table, a text or anything else (a nested layout
-  // too) takes a row of its own.
+  // Charts share a row, and so does a narrow, short table (at most 3 columns and 12 rows,
+  // header included, counted as drawn); a wider or longer table, a text or anything else (a
+  // nested layout too) takes a row of its own.
   > ajf-widget {
     grid-column: 1 / -1;
   }
-  > ajf-widget:has(ajf-chart-widget):not(:has(ajf-layout-widget, ajf-column-widget)) {
+  > ajf-widget:has(ajf-chart-widget):not(:has(ajf-layout-widget, ajf-column-widget)),
+  // (`>`: the rows of a paginated list are tables too, inside the list.)
+  > ajf-widget:has(> ajf-table-widget):not(
+      :has(tr > :nth-child(4), tr:nth-child(13))
+    ) {
     grid-column: auto;
   }
 
