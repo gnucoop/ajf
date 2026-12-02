@@ -56,7 +56,9 @@ export class AjfTextWidgetComponent extends AjfBaseWidgetComponent<AjfTextWidget
    * per text and language.
    */
   get html(): string {
-    const text = this.instance?.htmlText ?? '';
+    // A text whose expression fails evaluates to something else than a string (false, a number).
+    const raw: unknown = this.instance?.htmlText;
+    const text = typeof raw === 'string' ? raw : raw == null ? '' : String(raw);
     const lang = this._ts.getActiveLang();
     if (this._html == null || this._htmlFor?.text !== text || this._htmlFor.lang !== lang) {
       const translated = text.trim() !== '' ? this._ts.translate(text) : text;
