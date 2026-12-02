@@ -26,6 +26,7 @@ import * as XLSX from 'xlsx';
 
 import {AjfColumnWidget} from '../interface/widgets/column-widget';
 import {AjfLayoutWidget} from '../interface/widgets/layout-widget';
+import {AjfWidgetType} from '../interface/widgets/widget-type';
 import {xlsReport} from './xls-report';
 
 describe('xlsReport filters', () => {
@@ -116,5 +117,33 @@ describe('xlsReport layout', () => {
     expect(chart.title).toBe('Visits by month');
     expect(chart.options.title).toBeUndefined();
     expect(chart.styles.maxWidth).toBeUndefined();
+  });
+
+  it('puts consecutive indicators in a row of their own', async () => {
+    const single = (title: string) => [
+      ['html', 'current_value'],
+      [title, '1'],
+    ];
+    const file = workbook({
+      'single 1': single('A'),
+      'single 2': single('B'),
+      'chart 1': [
+        ['chartType', 'labels', 'N'],
+        ['Bar', "['a']", '[1]'],
+      ],
+      'single 3': single('C'),
+    });
+    const report = await firstValueFrom(xlsReport(file, {} as HttpClient));
+    const column = (report.content as unknown as AjfLayoutWidget).content[0] as AjfColumnWidget;
+    const rows = column.content as any[];
+
+    expect(rows.map(w => w.widgetType)).toEqual([
+      AjfWidgetType.Column,
+      AjfWidgetType.Chart,
+      AjfWidgetType.Column,
+    ]);
+    expect(rows[0].maxColumns).toBe(6);
+    expect(rows[0].content.length).toBe(2);
+    expect(rows[2].content.length).toBe(1);
   });
 });

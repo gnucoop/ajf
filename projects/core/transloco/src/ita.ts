@@ -244,6 +244,9 @@ export const ITA: Translation = {
   'answers': 'risposte',
   'Other': 'Altro',
   'Section {{n}}': 'Sezione {{n}}',
+  'compared with the previous value': 'rispetto al valore precedente',
+  'n/a': 'n.d.',
+  'no previous value': 'nessun valore precedente',
   'more than one answer allowed': 'più risposte possibili',
   'mean {{n}}': 'media {{n}}',
 };

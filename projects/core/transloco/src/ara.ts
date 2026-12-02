@@ -241,6 +241,9 @@ export const ARA: Translation = {
   'answers': 'إجابات',
   'Other': 'أخرى',
   'Section {{n}}': 'القسم {{n}}',
+  'compared with the previous value': 'مقارنة بالقيمة السابقة',
+  'n/a': 'غير متاح',
+  'no previous value': 'لا توجد قيمة سابقة',
   'more than one answer allowed': 'يُسمح بأكثر من إجابة',
   'mean {{n}}': 'المتوسط {{n}}',
 };

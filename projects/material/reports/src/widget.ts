@@ -105,7 +105,10 @@ export class AjfWidgetService extends CoreService {
   standalone: false,
 })
 export class AjfReportWidget extends CoreComponent {
-  @Output() filterWidgetChange = new EventEmitter<{context: AjfContext, widget: AjfWidgetInstance}>();
+  @Output() filterWidgetChange = new EventEmitter<{
+    context: AjfContext;
+    widget: AjfWidgetInstance;
+  }>();
   readonly widgetsMap: AjfWidgetComponentsMap;
 
   constructor(renderer: Renderer2, widgetService: AjfWidgetService) {
@@ -113,7 +116,7 @@ export class AjfReportWidget extends CoreComponent {
     this.widgetsMap = widgetService.componentsMap;
   }
 
-  filterWidgetChanged(changes: {context: AjfContext, widget: AjfWidgetInstance}) {
+  filterWidgetChanged(changes: {context: AjfContext; widget: AjfWidgetInstance}) {
     this.filterWidgetChange.emit(changes);
   }
 }
@@ -138,7 +141,8 @@ export class AjfColumnWidgetComponent extends AjfBaseWidgetComponent<AjfColumnWi
     if (!(max >= 1)) {
       return '';
     }
-    return `ajf-column-grid ajf-max-columns-${Math.min(max, 4)}`;
+    // 6 is the row of indicator cards; 5 reads as 4.
+    return `ajf-column-grid ajf-max-columns-${max >= 6 ? 6 : Math.min(max, 4)}`;
   }
 }
 

@@ -142,7 +142,8 @@ export interface AjfChartLegend {
 }
 
 /** The transloco languages, as locales for number formatting. */
-const LOCALES: {[lang: string]: string} = {
+/** The locale of each of ajf's languages, for numbers written in the page's language. */
+export const AJF_LOCALES: {[lang: string]: string} = {
   ARA: 'ar',
   ENG: 'en',
   ESP: 'es',
@@ -282,7 +283,7 @@ export class AjfChartComponent implements AfterViewInit, OnChanges {
   }
 
   private _locale(): string | undefined {
-    return LOCALES[this._ts.getActiveLang()];
+    return AJF_LOCALES[this._ts.getActiveLang()];
   }
 
   ngAfterViewInit(): void {

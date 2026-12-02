@@ -128,6 +128,94 @@ ajf-report {
     }
   }
 
+  // An indicator card (xls "single" sheets, see core/reports/src/report-indicator.ts): its title
+  // like a chart's, its value large, its change from the previous value as a pill.
+  // The value and the change follow the title, at the top of the card.
+  ajf-text-widget:has(.ajf-indicator) {
+    > ajf-text,
+    .ajf-text-container {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .ajf-indicator {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--ajf-text, inherit);
+  }
+
+  .ajf-indicator-title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    > * {
+      margin: 0;
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+    }
+  }
+
+  .ajf-indicator-value {
+    font-size: 40px;
+    line-height: 48px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  // The pill, and under it what it is compared with.
+  .ajf-indicator-trend {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .ajf-indicator-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    --ajf-indicator-tone: var(--ajf-text-muted, rgb(128 128 128));
+    color: var(--ajf-indicator-tone);
+    background: color-mix(in srgb, var(--ajf-indicator-tone) 14%, transparent);
+
+    svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .ajf-indicator-trend-up .ajf-indicator-pill {
+    --ajf-indicator-tone: var(--ajf-success, #2e7d4f);
+  }
+
+  .ajf-indicator-trend-down .ajf-indicator-pill {
+    --ajf-indicator-tone: var(--ajf-danger, #b3261e);
+  }
+
+  .ajf-indicator-compared {
+    color: var(--ajf-text-muted, color-mix(in srgb, currentColor 65%, transparent));
+  }
+
   .ajf-loading {
     position: absolute;
     top: 0;

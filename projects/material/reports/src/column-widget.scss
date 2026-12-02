@@ -37,8 +37,31 @@
     }
   }
 
-  // Charts share a row; a table, a text or anything else (a nested layout too) takes a row of its
-  // own.
+  // A row of indicator cards (an xls report's "single" sheets): each card a sixth of the row,
+  // never wider, and the row centred when it has fewer; a third, then half, on narrow screens.
+  &.ajf-max-columns-6 {
+    --ajf-indicator-width: calc((100% - 5 * 16px) / 6);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+
+    > ajf-widget {
+      flex: 0 0 var(--ajf-indicator-width);
+      min-width: 0;
+    }
+
+    @media (width <= 1024px) {
+      --ajf-indicator-width: calc((100% - 2 * 16px) / 3);
+    }
+
+    @media (width <= 900px) {
+      --ajf-indicator-width: calc((100% - 16px) / 2);
+    }
+  }
+
+  // Charts share a row; a table, a text or anything else (a nested layout
+  // too) takes a row of its own.
   > ajf-widget {
     grid-column: 1 / -1;
   }

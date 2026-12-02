@@ -242,6 +242,9 @@ export const PRT: Translation = {
   'answers': 'respostas',
   'Other': 'Outros',
   'Section {{n}}': 'Secção {{n}}',
+  'compared with the previous value': 'em relação ao valor anterior',
+  'n/a': 'n/d',
+  'no previous value': 'sem valor anterior',
   'more than one answer allowed': 'mais de uma resposta permitida',
   'mean {{n}}': 'média {{n}}',
 };

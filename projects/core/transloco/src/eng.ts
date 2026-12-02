@@ -241,6 +241,9 @@ export const ENG: Translation = {
   'answers': 'answers',
   'Other': 'Other',
   'Section {{n}}': 'Section {{n}}',
+  'compared with the previous value': 'compared with the previous value',
+  'n/a': 'n/a',
+  'no previous value': 'no previous value',
   'more than one answer allowed': 'more than one answer allowed',
   'mean {{n}}': 'mean {{n}}',
 };

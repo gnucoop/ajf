@@ -243,6 +243,9 @@ export const UKR: Translation = {
   'answers': 'відповідей',
   'Other': 'Інше',
   'Section {{n}}': 'Розділ {{n}}',
+  'compared with the previous value': 'порівняно з попереднім значенням',
+  'n/a': 'н/д',
+  'no previous value': 'немає попереднього значення',
   'more than one answer allowed': 'можна обрати кілька відповідей',
   'mean {{n}}': 'середнє {{n}}',
 };

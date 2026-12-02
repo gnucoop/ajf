@@ -241,6 +241,9 @@ export const ETH: Translation = {
   'answers': 'መልሶች',
   'Other': 'ሌላ',
   'Section {{n}}': 'ክፍል {{n}}',
+  'compared with the previous value': 'ከቀዳሚው እሴት ጋር ሲነጻጸር',
+  'n/a': 'የለም',
+  'no previous value': 'ቀዳሚ እሴት የለም',
   'more than one answer allowed': 'ከአንድ በላይ መልስ ይፈቀዳል',
   'mean {{n}}': 'አማካይ {{n}}',
 };

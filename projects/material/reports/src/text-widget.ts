@@ -23,8 +23,10 @@
 import {
   AjfBaseWidgetComponent,
   AjfTextWidgetInstance,
+  structureIndicators,
   structureReportHeadings,
 } from '@ajf/core/reports';
+import {AJF_LOCALES} from '@ajf/core/chart';
 import {TranslocoService} from '@ajf/core/transloco';
 import {
   ChangeDetectionStrategy,
@@ -49,17 +51,23 @@ export class AjfTextWidgetComponent extends AjfBaseWidgetComponent<AjfTextWidget
   }
 
   /**
-   * The text, translated, with its numbered headings structured for the report's styles
-   * (see `structureReportHeadings`): computed once per text and language.
+   * The text, translated, with its numbered headings and its indicator cards structured for
+   * the report's styles (see `structureReportHeadings`, `structureIndicators`): computed once
+   * per text and language.
    */
   get html(): string {
     const text = this.instance?.htmlText ?? '';
     const lang = this._ts.getActiveLang();
     if (this._html == null || this._htmlFor?.text !== text || this._htmlFor.lang !== lang) {
       const translated = text.trim() !== '' ? this._ts.translate(text) : text;
-      this._html = structureReportHeadings(translated, n =>
+      const headings = structureReportHeadings(translated, n =>
         this._ts.translate('Section {{n}}', {n}).replace(/\{\{\s*n\s*\}\}/, n),
       );
+      this._html = structureIndicators(headings, AJF_LOCALES[lang], {
+        compared: this._ts.translate('compared with the previous value'),
+        notAvailable: this._ts.translate('n/a'),
+        noPrevious: this._ts.translate('no previous value'),
+      });
       this._htmlFor = {text, lang};
     }
     return this._html;

@@ -50,6 +50,7 @@ import {AjfLayoutWidget} from '../interface/widgets/layout-widget';
 import {AjfColumnWidget} from '../interface/widgets/column-widget';
 import {AjfGraphNodeDataset} from '../interface/dataset/graph-dataset';
 import {AjfStyles} from '../interface/styles';
+import {indicatorHtml} from '../report-indicator';
 
 /**
  * The sheet a report takes its filter from, by its exact name: a form, converted by formconv,
@@ -155,7 +156,7 @@ export function xlsReport(file: string, http: HttpClient): Observable<AjfReport>
         content: [
           createWidget({
             widgetType: AjfWidgetType.Column,
-            content: [...reportWidgets],
+            content: _groupIndicators(reportWidgets),
             // Like the automatic report: up to three charts side by side, everything else on a
             // row of its own (column-widget.scss).
             maxColumns: 3,
@@ -467,101 +468,69 @@ function _buildHtml(json: {[key: string]: string}[]): AjfWidget {
   });
 }
 
-function getTrendWidget(
-  value: string | null,
-  color: string,
-  condition: string,
-  icon: string,
-): AjfWidget {
-  let percValue = `[[${value}]]%`;
-  if (!value) {
-    percValue = '';
-  }
-  return createWidget({
-    widgetType: AjfWidgetType.Text,
-    htmlText: `<i class=\"material-icons\" style=\"vertical-align: bottom; color: ${color}\">${icon}</i><span style=\"color: ${color}\">${percValue}</span>`,
-    styles: {
-      ...htmlWidget,
-      color: color,
-      fontSize: '16px',
-      justifyContent: 'center',
-    },
-    visibility: {
-      condition: condition,
-    },
-  });
+/** Whether a widget is an indicator card (see `_buildSingleIndicator`). */
+function _isIndicator(widget: AjfWidget): boolean {
+  const text = (widget as {htmlText?: string}).htmlText;
+  return (
+    widget.widgetType === AjfWidgetType.Text &&
+    typeof text === 'string' &&
+    text.startsWith('<div class="ajf-indicator">')
+  );
 }
 
+/**
+ * Indicators are not laid out like charts: consecutive ones share a row of their own, up to six
+ * cards a sixth wide, centred when fewer (`maxColumns: 6`, see column-widget.scss).
+ */
+function _groupIndicators(widgets: AjfWidget[]): AjfWidget[] {
+  const res: AjfWidget[] = [];
+  let group: AjfWidget[] = [];
+  const flush = () => {
+    if (group.length > 0) {
+      res.push(
+        createWidget({
+          widgetType: AjfWidgetType.Column,
+          content: group,
+          maxColumns: 6,
+          styles: {width: '100%'},
+        } as AjfWidgetCreate),
+      );
+      group = [];
+    }
+  };
+  for (const widget of widgets) {
+    if (_isIndicator(widget)) {
+      group.push(widget);
+    } else {
+      flush();
+      res.push(widget);
+    }
+  }
+  flush();
+  return res;
+}
+
+/**
+ * A "single" sheet: one indicator card, with its title (html), its value (current_value) and,
+ * when the sheet has one, its change from the previous value (percentage_change). The renderer
+ * writes the value in the page's language and draws the change (see report-indicator.ts);
+ * consecutive cards share a row of their own (`_groupIndicators`).
+ */
 function _buildSingleIndicator(json: {[key: string]: string}[]): AjfWidget[] {
-  const indicatorWidgets: AjfWidget[] = [];
-  const firstRow = json.length > 0 && json[0]['html'] != null ? json[0] : {html: ''};
-
-  indicatorWidgets.push(
+  const row = json.length > 0 && json[0]['html'] != null ? json[0] : {html: ''};
+  const change = row['percentage_change'];
+  return [
     createWidget({
       widgetType: AjfWidgetType.Text,
-      htmlText: String(firstRow['html']),
-      styles: {
-        ...htmlWidget,
-        marginBottom: '0',
-        justifyContent: 'center',
-      },
+      htmlText: indicatorHtml(
+        String(row['html']),
+        String(row['current_value']),
+        change != null && String(change).trim() !== '' ? String(change) : undefined,
+      ),
+      // A column, so the indicator fills the card (material/reports/src/report.scss).
+      styles: {...cardStyle, width: '100%', display: 'flex', flexDirection: 'column'},
     }),
-  );
-
-  let showTrend = false;
-  let marginBottom = '10px';
-  if (firstRow['percentage_change']) {
-    showTrend = true;
-    marginBottom = '0';
-  }
-  indicatorWidgets.push(
-    createWidget({
-      widgetType: AjfWidgetType.Text,
-      htmlText: '[[' + String(firstRow['current_value']) + ']]',
-      styles: {
-        ...htmlWidget,
-        marginBottom,
-        fontSize: '90px',
-        fontWeight: 'bold',
-        lineHeight: '1',
-        justifyContent: 'center',
-      },
-    }),
-  );
-
-  if (showTrend) {
-    indicatorWidgets.push(
-      getTrendWidget(
-        String(firstRow['percentage_change']),
-        'red',
-        `${String(firstRow['percentage_change'])} < 0`,
-        'trending_down',
-      ),
-    );
-
-    indicatorWidgets.push(
-      getTrendWidget(
-        String(firstRow['percentage_change']),
-        'green',
-        `${String(firstRow['percentage_change'])} > 0`,
-        'trending_up',
-      ),
-    );
-
-    indicatorWidgets.push(
-      getTrendWidget(
-        String(firstRow['percentage_change']),
-        'orange',
-        `${String(firstRow['percentage_change'])} == 0`,
-        'trending_flat',
-      ),
-    );
-
-    indicatorWidgets.push(
-      getTrendWidget(null, 'orange', `${String(firstRow['percentage_change'])} === '-'`, 'remove'),
-    );
-  }
-  return indicatorWidgets;
+  ];
 }
 
 function headerFormula(s: string): AjfFormula {

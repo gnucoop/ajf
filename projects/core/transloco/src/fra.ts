@@ -243,6 +243,9 @@ export const FRA: Translation = {
   'answers': 'réponses',
   'Other': 'Autres',
   'Section {{n}}': 'Section {{n}}',
+  'compared with the previous value': 'par rapport à la valeur précédente',
+  'n/a': 'n.d.',
+  'no previous value': 'aucune valeur précédente',
   'more than one answer allowed': 'plusieurs réponses possibles',
   'mean {{n}}': 'moyenne {{n}}',
 };
