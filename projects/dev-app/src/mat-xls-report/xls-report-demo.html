@@ -38,6 +38,10 @@
     <label for="xls" class="btn">choose excel file: </label>
     <input type="file" #xls (change)="onFileChange($event)" accept=".xls, .xlsx" />
   </div>
+  <div>
+    <button type="button" (click)="loadAllWidgets()">load the all-widgets report</button>
+    <button type="button" (click)="downloadAllWidgets()">download it as .xlsx</button>
+  </div>
   @if (reportSchemaStringified$|async; as reportSchemaStringified) {
     <button [cdkCopyToClipboard]="reportSchemaStringified">copy report schema</button>
   }

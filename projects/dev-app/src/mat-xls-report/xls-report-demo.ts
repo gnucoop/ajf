@@ -33,6 +33,9 @@ import {Component, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup} from '@angular/forms';
 import {TranslocoService} from '@jsverse/transloco';
 import {BehaviorSubject} from 'rxjs';
+import * as XLSX from 'xlsx';
+
+import {allWidgetsWorkbook} from './all-widgets-workbook';
 
 @Component({
   selector: 'xls-report-demo',
@@ -78,6 +81,16 @@ export class ReportFromXlsDemo {
       this.saveExcel(data);
     };
     reader.readAsBinaryString(file);
+  }
+
+  /** A report with one widget of every kind, on fixed values (all-widgets-workbook.ts). */
+  loadAllWidgets(): void {
+    this.saveExcel(XLSX.write(allWidgetsWorkbook(), {bookType: 'xlsx', type: 'binary'}));
+  }
+
+  /** The same report as an .xlsx file, to open in a spreadsheet or use as a template. */
+  downloadAllWidgets(): void {
+    XLSX.writeFile(allWidgetsWorkbook(), 'xls-report-all-widgets.xlsx');
   }
 
   removeSchema(id: string) {
