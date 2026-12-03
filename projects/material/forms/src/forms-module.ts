@@ -66,10 +66,12 @@ import {AjfFormRenderer} from './form';
 import {AjfGeolocationFieldComponent} from './geolocation-field';
 import {AjfInputFieldComponent} from './input-field';
 import {AjfMultipleChoiceFieldComponent} from './multiple-choice-field';
+import {AjfNodeGroupBox} from './node-group';
 import {AjfRangeFieldComponent} from './range-field';
 import {AjfRepStrip} from './rep-strip';
 import {AjfSignatureFieldComponent} from './signature-field';
 import {AjfSingleChoiceFieldComponent} from './single-choice-field';
+import {AjfSlideBlocksPipe} from './slide-blocks';
 import {AjfSlideHeader} from './slide-header';
 import {AjfFormIssuesPipe, AjfSlideCompletionPipe, AjfSlideIssuesPipe} from './slide-stats';
 import {AjfTableFieldComponent} from './table-field';
@@ -133,10 +135,12 @@ import {AjfDisplayFieldComponent} from './display-field';
     AjfGeolocationFieldComponent,
     AjfInputFieldComponent,
     AjfMultipleChoiceFieldComponent,
+    AjfNodeGroupBox,
     AjfRangeFieldComponent,
     AjfRepStrip,
     AjfSignatureFieldComponent,
     AjfSingleChoiceFieldComponent,
+    AjfSlideBlocksPipe,
     AjfSlideCompletionPipe,
     AjfSlideHeader,
     AjfSlideIssuesPipe,
@@ -146,7 +150,14 @@ import {AjfDisplayFieldComponent} from './display-field';
     AjfVideoUrlFieldComponent,
     AjfDisplayFieldComponent,
   ],
-  exports: [AjfFieldRow, AjfFormField, AjfFormRenderer, AjfRepStrip, AjfSlideHeader],
+  exports: [
+    AjfFieldRow,
+    AjfFormField,
+    AjfFormRenderer,
+    AjfNodeGroupBox,
+    AjfRepStrip,
+    AjfSlideHeader,
+  ],
   providers: [
     AjfFieldService,
     {provide: AJF_WARNING_ALERT_SERVICE, useClass: AjfWarningAlertService},

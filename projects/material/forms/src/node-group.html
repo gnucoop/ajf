@@ -1,0 +1,14 @@
+@if (!hidden) {
+  <section class="ajf-node-group" role="group" [attr.aria-labelledby]="labelId">
+    <div class="ajf-node-group-header">
+      <span
+        class="ajf-node-group-label"
+        [attr.id]="labelId"
+        [innerHTML]="instance.node.label | transloco"
+      ></span>
+    </div>
+    @for (fieldInstance of fields; track trackField($index, fieldInstance)) {
+      <ajf-field-row [instance]="fieldInstance" [readonly]="readonly"></ajf-field-row>
+    }
+  </section>
+}

@@ -69,16 +69,15 @@
                 @if (!(slideInstance | ajfIsRepeatingSlideInstance)) {
                   <ajf-page-slider-item>
                     <div class="ajf-form-page" [ngClass]="'ajf-max-columns-' + maxColumns">
-                      @for (
-                        fieldInstance of slideInstance.flatNodes;
-                        track trackNodeById($index,
-            fieldInstance)
-                      ) {
-                        <ajf-field-row
-                          [instance]="fieldInstance | ajfAsFieldInstance"
-                          [readonly]="readonly || !slideInstance.editable"
-                        ></ajf-field-row>
-                      }
+                      <ng-container
+                        *ngTemplateOutlet="
+                          pageRows;
+                          context: {
+                            $implicit: slideInstance | ajfSlideBlocks,
+                            readonly: readonly || !slideInstance.editable,
+                          }
+                        "
+                      ></ng-container>
                     </div>
                   </ajf-page-slider-item>
                 }
@@ -94,16 +93,15 @@
                   ) {
                     <ajf-page-slider-item [isRepeating]="true" [isRepeatingLast]="lastSlide">
                       <div class="ajf-form-page" [ngClass]="'ajf-max-columns-' + maxColumns">
-                        @for (
-                          fieldInstance of slideInstance.slideNodes[idx];
-                          track trackNodeById($index,
-            fieldInstance)
-                        ) {
-                          <ajf-field-row
-                            [instance]="fieldInstance | ajfAsFieldInstance"
-                            [readonly]="readonly || !slideInstance.editable"
-                          ></ajf-field-row>
-                        }
+                        <ng-container
+                          *ngTemplateOutlet="
+                            pageRows;
+                            context: {
+                              $implicit: slideInstance | ajfSlideBlocks: idx,
+                              readonly: readonly || !slideInstance.editable,
+                            }
+                          "
+                        ></ng-container>
                       </div>
                     </ajf-page-slider-item>
                   }
@@ -161,3 +159,22 @@
     </div>
   </form>
 }
+
+<!-- The rows of one slide page, shared by the plain and the repeating branches.
+  A labelled node group is drawn as a box around its rows; every other field is
+  a row straight on the page. -->
+<ng-template #pageRows let-blocks let-rowsReadonly="readonly">
+  @for (block of blocks; track $index) {
+    @if (block.group; as group) {
+      <ajf-node-group
+        [instance]="group"
+        [fields]="block.fields"
+        [readonly]="rowsReadonly"
+      ></ajf-node-group>
+    } @else {
+      @for (fieldInstance of block.fields; track trackNodeById($index, fieldInstance)) {
+        <ajf-field-row [instance]="fieldInstance" [readonly]="rowsReadonly"></ajf-field-row>
+      }
+    }
+  }
+</ng-template>
