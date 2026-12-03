@@ -1,0 +1,58 @@
+@use './forms' as ajf;
+
+// The host steps out of the layout: on a page laid out in columns the section
+// itself has to be the grid item, so that it can take the page's columns as a
+// subgrid.
+ajf-node-group {
+  display: contents;
+
+  &.ajf-hidden-group {
+    display: none;
+  }
+
+  .ajf-node-group {
+    box-sizing: border-box;
+    margin: 12px 16px;
+    overflow: hidden;
+    border: 1px solid var(--ajf-border-strong);
+    border-radius: var(--ajf-radius);
+    background: var(--ajf-surface);
+  }
+
+  .ajf-node-group-header {
+    padding: 8px 20px;
+    background: var(--ajf-band);
+  }
+
+  // Inside the box each row draws the rule above itself rather than below: the
+  // box's own border closes the bottom, and a bottom rule on the last row would
+  // double it -- and which row is last changes as hidden rows drop out.
+  .ajf-node-group > ajf-field-row .ajf-field-row {
+    border-top: 1px solid var(--ajf-border);
+    border-bottom: 0;
+  }
+
+  .ajf-node-group-label {
+    color: var(--ajf-text);
+    font-family: var(--ajf-font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+}
+
+// On a page in columns the box spans the whole width and lays its rows out on
+// the page's own columns, so they line up with the fields around the group.
+.ajf-form-page.ajf-max-columns-2,
+.ajf-form-page.ajf-max-columns-3 {
+  > ajf-node-group > .ajf-node-group {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-content: start;
+  }
+
+  > ajf-node-group .ajf-node-group-header {
+    grid-column: 1 / -1;
+  }
+}

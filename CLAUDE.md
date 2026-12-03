@@ -55,7 +55,11 @@ This is an Angular monorepo for **AJF (Advanced JSON Forms)** — a framework fo
 The renderer lays every field out as a **row**: `label + type name | control | hint/error`. One
 component owns that layout — `AjfFieldRow` (`projects/material/forms/src/field-row.ts`,
 `<ajf-field-row>`) — and both the plain and the repeating slide branches of `form.html` render
-through it, so the row markup exists in exactly one place. The slide chrome is
+through it (via the shared `#pageRows` template), so the row markup exists in exactly one place.
+A **node group with a label** is drawn as a box around its rows (`AjfNodeGroupBox`,
+`<ajf-node-group>`, which takes the page's columns as a subgrid); a group with no label stays
+invisible and its fields are plain rows. The split into blocks is the `ajfSlideBlocks` pipe
+(`slide-blocks.ts`), which reads the same `flatNodes` / `slideNodes[idx]` lists as before. The slide chrome is
 `AjfSlideHeader` (number badge, completion counter, slide jump menu, paging, issue pill, action
 slot) and `AjfRepStrip` (the repetition pager); both are rendered **once**, above the page slider,
 driven by the `ajfCurrentSlide` pipe.

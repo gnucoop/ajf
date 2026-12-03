@@ -36,8 +36,9 @@ import {AjfFormRenderer, AjfFormsModule} from './public_api';
 
 /**
  * A node group is a bracket around the fields it holds: it carries a visibility
- * condition for the whole block and renders nothing of itself. These check that
- * the fields inside one reach the page, and that the group leaves no row behind.
+ * condition for the whole block, and when it has a label it is drawn as a box
+ * around its rows. These check that the fields inside one reach the page, in
+ * order, and that only a labelled group shows up as a box.
  */
 describe('AjfFormRenderer node groups', () => {
   beforeEach(async () => {
@@ -57,12 +58,12 @@ describe('AjfFormRenderer node groups', () => {
     fieldType: AjfFieldType.String,
   });
 
-  const group = (visibility?: {condition: string}, parent = 2) => ({
+  const group = (visibility?: {condition: string}, parent = 2, label = 'group') => ({
     id: 3,
     parent,
     parentNode: 0,
     name: 'group',
-    label: 'group',
+    label,
     nodeType: AjfNodeType.AjfNodeGroup,
     conditionalBranches: [{condition: 'true'}],
     ...(visibility ? {visibility} : {}),
@@ -100,7 +101,7 @@ describe('AjfFormRenderer node groups', () => {
     nodes,
   });
 
-  it('renders the fields of a group in a slide, and nothing for the group', async () => {
+  it('renders the fields of a group in a slide', async () => {
     const fixture = await render(slide(AjfNodeType.AjfSlide, [field(2, 1, 'outside'), group()]));
 
     expect(visibleRows(fixture)).toEqual(['en.outside', 'en.inside1', 'en.inside2']);
@@ -168,5 +169,70 @@ describe('AjfFormRenderer node groups', () => {
     fg.controls['trigger'].setValue(null);
     await settle();
     expect(visibleRows(fixture)).toEqual(['en.trigger']);
+  });
+
+  /** Each visible group box: its title, and the rows inside it. */
+  const boxes = (fixture: ComponentFixture<AjfFormRenderer>) =>
+    Array.from(fixture.nativeElement.querySelectorAll('ajf-node-group'))
+      .filter(box => !(box as HTMLElement).classList.contains('ajf-hidden-group'))
+      .map(box => {
+        const el = box as HTMLElement;
+        return {
+          label: el.querySelector('.ajf-node-group-label')!.textContent!.trim(),
+          rows: Array.from(el.querySelectorAll('ajf-field-row .ajf-field-label label')).map(l =>
+            l.textContent!.trim(),
+          ),
+        };
+      });
+
+  it('draws a labelled group as a box around its fields', async () => {
+    const fixture = await render(slide(AjfNodeType.AjfSlide, [field(2, 1, 'outside'), group()]));
+
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: ['en.inside1', 'en.inside2']}]);
+    const box = fixture.nativeElement.querySelector('.ajf-node-group') as HTMLElement;
+    expect(box.getAttribute('role')).toBe('group');
+    expect(box.getAttribute('aria-labelledby')).toBe(
+      box.querySelector('.ajf-node-group-label')!.id,
+    );
+  });
+
+  it('draws no box for a group without a label', async () => {
+    const fixture = await render(
+      slide(AjfNodeType.AjfSlide, [field(2, 1, 'outside'), group(undefined, 2, '')]),
+    );
+
+    expect(fixture.nativeElement.querySelector('ajf-node-group')).toBeNull();
+    expect(visibleRows(fixture)).toEqual(['en.outside', 'en.inside1', 'en.inside2']);
+  });
+
+  it('draws a labelled group as a box in each repetition of a repeating slide', async () => {
+    const fixture = await render(
+      slide(AjfNodeType.AjfRepeatingSlide, [field(2, 1, 'outside'), group()]),
+    );
+
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: ['en.inside1', 'en.inside2']}]);
+  });
+
+  it('hides the box of a group while its visibility condition does not hold', async () => {
+    const fixture = await render(
+      slide(AjfNodeType.AjfSlide, [group({condition: 'trigger'}, 1), field(2, 3, 'trigger')]),
+    );
+    const svc = TestBed.inject(AjfFormRendererService);
+    const fg = (await firstValueFrom(svc.formGroup.pipe(take(1))))!;
+    const settle = async () => {
+      await fixture.whenStable();
+      await firstValueFrom(timer(400).pipe(take(1)));
+      fixture.detectChanges();
+    };
+
+    expect(boxes(fixture)).toEqual([]);
+
+    fg.controls['trigger'].setValue('yes');
+    await settle();
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: ['en.inside1', 'en.inside2']}]);
+
+    fg.controls['trigger'].setValue(null);
+    await settle();
+    expect(boxes(fixture)).toEqual([]);
   });
 });
