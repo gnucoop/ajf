@@ -26,6 +26,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   HostBinding,
   Input,
   OnDestroy,
@@ -36,7 +37,8 @@ import {Subscription} from 'rxjs';
 let nextId = 0;
 
 /**
- * A labelled node group, drawn as a box around the rows of its fields. Groups
+ * A labelled node group, drawn as a box around the rows of its fields, with a
+ * toggle in its title bar that folds the rows away. Groups
  * without a label never reach this component: the renderer lays their fields out
  * as plain rows (see `AjfSlideBlocksPipe`).
  *
@@ -83,7 +85,43 @@ export class AjfNodeGroupBox implements OnDestroy {
 
   readonly labelId = `ajf-node-group-label-${nextId++}`;
 
-  constructor(private _cdr: ChangeDetectorRef) {}
+  /**
+   * Whether the group's rows are folded away under its title. A group starts
+   * open; the state belongs to this box alone, so each repetition of a repeating
+   * slide folds on its own.
+   */
+  collapsed = false;
+
+  toggle(): void {
+    this.collapsed = !this.collapsed;
+  }
+
+  constructor(
+    private _cdr: ChangeDetectorRef,
+    private _el: ElementRef<HTMLElement>,
+  ) {}
+
+  /** The host element, for telling which slider page the group sits on. */
+  get element(): HTMLElement {
+    return this._el.nativeElement;
+  }
+
+  /** Whether a field of the group on show is failing validation. */
+  get hasErrors(): boolean {
+    return this.fields.some(f => f.visible && !f.valid);
+  }
+
+  /**
+   * Opens the group if it is folded over a failing field, so error navigation
+   * lands on something the reader can see and fix. A folded group with nothing
+   * wrong inside stays as the reader left it.
+   */
+  revealErrors(): void {
+    if (this.collapsed && !this.hidden && this.hasErrors) {
+      this.collapsed = false;
+      this._cdr.markForCheck();
+    }
+  }
 
   ngOnDestroy(): void {
     this._instanceSub.unsubscribe();

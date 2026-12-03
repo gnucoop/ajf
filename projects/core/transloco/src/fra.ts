@@ -252,4 +252,6 @@ export const FRA: Translation = {
   'No answers to both fields: choose another field, or None.': 'Aucune réponse aux deux champs : choisissez un autre champ, ou Aucun.',
   'more than one answer allowed': 'plusieurs réponses possibles',
   'mean {{n}}': 'moyenne {{n}}',
+  'Collapse group': 'Réduire le groupe',
+  'Expand group': 'Développer le groupe',
 };

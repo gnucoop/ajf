@@ -252,4 +252,6 @@ export const ESP: Translation = {
   'No answers to both fields: choose another field, or None.': 'No hay respuestas a ambos campos: elige otro campo, o Ninguno.',
   'more than one answer allowed': 'se admite más de una respuesta',
   'mean {{n}}': 'media {{n}}',
+  'Collapse group': 'Contraer grupo',
+  'Expand group': 'Expandir grupo',
 };

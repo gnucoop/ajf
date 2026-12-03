@@ -252,4 +252,6 @@ export const UKR: Translation = {
   'No answers to both fields: choose another field, or None.': 'Немає відповідей на обидва поля: виберіть інше поле або «Немає».',
   'more than one answer allowed': 'можна обрати кілька відповідей',
   'mean {{n}}': 'середнє {{n}}',
+  'Collapse group': 'Згорнути групу',
+  'Expand group': 'Розгорнути групу',
 };

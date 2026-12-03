@@ -253,4 +253,6 @@ export const ITA: Translation = {
   'No answers to both fields: choose another field, or None.': 'Nessuna risposta a entrambi i campi: scegli un altro campo, o Nessuno.',
   'more than one answer allowed': 'più risposte possibili',
   'mean {{n}}': 'media {{n}}',
+  'Collapse group': 'Comprimi gruppo',
+  'Expand group': 'Espandi gruppo',
 };

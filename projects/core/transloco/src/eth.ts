@@ -250,4 +250,6 @@ export const ETH: Translation = {
   'No answers to both fields: choose another field, or None.': 'ለሁለቱም መስኮች መልስ የለም፦ ሌላ መስክ ይምረጡ፣ ወይም ምንም።',
   'more than one answer allowed': 'ከአንድ በላይ መልስ ይፈቀዳል',
   'mean {{n}}': 'አማካይ {{n}}',
+  'Collapse group': 'ቡድኑን ሰብስብ',
+  'Expand group': 'ቡድኑን ዘርጋ',
 };

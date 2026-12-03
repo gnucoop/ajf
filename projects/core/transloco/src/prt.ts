@@ -251,4 +251,6 @@ export const PRT: Translation = {
   'No answers to both fields: choose another field, or None.': 'Sem respostas a ambos os campos: escolha outro campo, ou Nenhum.',
   'more than one answer allowed': 'mais de uma resposta permitida',
   'mean {{n}}': 'média {{n}}',
+  'Collapse group': 'Recolher grupo',
+  'Expand group': 'Expandir grupo',
 };

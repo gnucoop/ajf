@@ -250,4 +250,6 @@ export const ENG: Translation = {
   'No answers to both fields: choose another field, or None.': 'No answers to both fields: choose another field, or None.',
   'more than one answer allowed': 'more than one answer allowed',
   'mean {{n}}': 'mean {{n}}',
+  'Collapse group': 'Collapse group',
+  'Expand group': 'Expand group',
 };

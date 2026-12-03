@@ -250,4 +250,6 @@ export const ARA: Translation = {
   'No answers to both fields: choose another field, or None.': 'لا توجد إجابات على كلا الحقلين: اختر حقلاً آخر، أو لا شيء.',
   'more than one answer allowed': 'يُسمح بأكثر من إجابة',
   'mean {{n}}': 'المتوسط {{n}}',
+  'Collapse group': 'طي المجموعة',
+  'Expand group': 'توسيع المجموعة',
 };
