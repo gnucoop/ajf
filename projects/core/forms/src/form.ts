@@ -255,6 +255,13 @@ export abstract class AjfFormRenderer implements AfterViewChecked, AfterViewInit
   }
 
   /**
+   * Called once error navigation has paged to `page`, the slider page holding the
+   * error. The page is on screen by then, but whatever it holds folded away is
+   * not: a renderer that can hide fields on a page opens them up here.
+   */
+  protected _revealErrors(_page: number): void {}
+
+  /**
    * this method will add group
    */
   addGroup(nodeGroup: AjfNodeGroupInstance | AjfSlideInstance | AjfRepeatingSlideInstance): void {
@@ -383,6 +390,7 @@ export abstract class AjfFormRenderer implements AfterViewChecked, AfterViewInit
           // `currentPosition` takes out above has to go back in here.
           const target = (move ? errors[nextIdx] : errors[prevIdx]) - 1 + +this.hasStartMessage;
           this.formSlider.slide({to: target});
+          this._revealErrors(target);
           this._changeDetectorRef.detectChanges();
         });
     }

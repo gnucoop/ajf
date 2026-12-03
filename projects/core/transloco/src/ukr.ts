@@ -219,4 +219,6 @@ export const UKR: Translation = {
   'recording': 'запис',
   'repetitions': 'повторення',
   'slide': 'слайд',
+  'Collapse group': 'Згорнути групу',
+  'Expand group': 'Розгорнути групу',
 };

@@ -235,4 +235,30 @@ describe('AjfFormRenderer node groups', () => {
     await settle();
     expect(boxes(fixture)).toEqual([]);
   });
+
+  it('starts a group open, and folds and unfolds it from the toggle in its title bar', async () => {
+    const fixture = await render(slide(AjfNodeType.AjfSlide, [field(2, 1, 'outside'), group()]));
+    const toggle = () =>
+      fixture.nativeElement.querySelector('.ajf-node-group-toggle') as HTMLButtonElement;
+    const click = async () => {
+      toggle().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    expect(toggle().type).toBe('button');
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().textContent!.trim()).toBe('expand_less');
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: ['en.inside1', 'en.inside2']}]);
+
+    await click();
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(toggle().textContent!.trim()).toBe('expand_more');
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: []}]);
+    expect(visibleRows(fixture)).toEqual(['en.outside']);
+
+    await click();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(boxes(fixture)).toEqual([{label: 'en.group', rows: ['en.inside1', 'en.inside2']}]);
+  });
 });

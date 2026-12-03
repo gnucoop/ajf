@@ -217,4 +217,6 @@ export const ETH: Translation = {
   'recording': 'በመቅረጽ ላይ',
   'repetitions': 'ድግግሞሽ',
   'slide': 'ስላይድ',
+  'Collapse group': 'ቡድኑን ሰብስብ',
+  'Expand group': 'ቡድኑን ዘርጋ',
 };

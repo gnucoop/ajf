@@ -1,14 +1,31 @@
 @if (!hidden) {
-  <section class="ajf-node-group" role="group" [attr.aria-labelledby]="labelId">
+  <section
+    class="ajf-node-group"
+    role="group"
+    [class.ajf-collapsed]="collapsed"
+    [attr.aria-labelledby]="labelId"
+  >
     <div class="ajf-node-group-header">
       <span
         class="ajf-node-group-label"
         [attr.id]="labelId"
         [innerHTML]="instance.node.label | transloco"
       ></span>
+      <!-- type="button": the renderer sits inside a <form>, where a bare button submits. -->
+      <button
+        type="button"
+        class="ajf-node-group-toggle"
+        [attr.aria-expanded]="!collapsed"
+        [attr.aria-label]="(collapsed ? 'Expand group' : 'Collapse group') | transloco"
+        (click)="toggle()"
+      >
+        <mat-icon aria-hidden="true">{{ collapsed ? 'expand_more' : 'expand_less' }}</mat-icon>
+      </button>
     </div>
-    @for (fieldInstance of fields; track trackField($index, fieldInstance)) {
-      <ajf-field-row [instance]="fieldInstance" [readonly]="readonly"></ajf-field-row>
+    @if (!collapsed) {
+      @for (fieldInstance of fields; track trackField($index, fieldInstance)) {
+        <ajf-field-row [instance]="fieldInstance" [readonly]="readonly"></ajf-field-row>
+      }
     }
   </section>
 }

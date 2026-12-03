@@ -218,4 +218,6 @@ export const PRT: Translation = {
   'recording': 'gravando',
   'repetitions': 'repetições',
   'slide': 'slide',
+  'Collapse group': 'Recolher grupo',
+  'Expand group': 'Expandir grupo',
 };

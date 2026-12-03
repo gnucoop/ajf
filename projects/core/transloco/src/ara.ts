@@ -217,4 +217,6 @@ export const ARA: Translation = {
   'recording': 'recording',
   'repetitions': 'repetitions',
   'slide': 'slide',
+  'Collapse group': 'طي المجموعة',
+  'Expand group': 'توسيع المجموعة',
 };

@@ -37,10 +37,14 @@ import {
   Component,
   Input,
   OnDestroy,
+  QueryList,
+  ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
 import {EMPTY, Subscription} from 'rxjs';
 import {switchMap} from 'rxjs/operators';
+
+import {AjfNodeGroupBox} from './node-group';
 
 @Component({
   selector: 'ajf-form',
@@ -76,6 +80,9 @@ export class AjfFormRenderer
    * reports that imperatively, hence the mirrored property.
    */
   currentPage = 0;
+
+  /** Every node group box on any page, for error navigation to open them. */
+  @ViewChildren(AjfNodeGroupBox) groupBoxes!: QueryList<AjfNodeGroupBox>;
 
   private _slideList: AjfSlideInstance[] = [];
   private _validitySubscription: Subscription = Subscription.EMPTY;
@@ -168,6 +175,22 @@ export class AjfFormRenderer
         : 1;
     }
     return page;
+  }
+
+  /**
+   * Error navigation lands on a page, not on a field, so every group on that page
+   * folded over a failing field is opened. Groups on other pages, and groups with
+   * nothing wrong inside, are left as the reader set them.
+   */
+  protected override _revealErrors(page: number): void {
+    const item = this.formSlider?.pages?.get(page);
+    if (item == null || this.groupBoxes == null) {
+      return;
+    }
+    const pageEl = item.content.nativeElement as HTMLElement;
+    this.groupBoxes
+      .filter(box => pageEl.contains(box.element))
+      .forEach(box => box.revealErrors());
   }
 
   private _slideTo(page: number): void {

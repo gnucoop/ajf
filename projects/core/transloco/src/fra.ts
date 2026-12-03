@@ -219,4 +219,6 @@ export const FRA: Translation = {
   'recording': 'enregistrement',
   'repetitions': 'répétitions',
   'slide': 'diapositive',
+  'Collapse group': 'Réduire le groupe',
+  'Expand group': 'Développer le groupe',
 };

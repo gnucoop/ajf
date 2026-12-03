@@ -130,4 +130,69 @@ describe('AjfFormRenderer error navigation', () => {
     // Page 0 is the message, so the second slide is page 2.
     expect(fixture.componentInstance.formSlider.currentPage).toBe(2);
   });
+
+  /**
+   * The failing field sits in a labelled group on the second slide, beside a
+   * second group with nothing wrong inside; the first slide holds a group of its
+   * own, failing too, so the test can tell the target page from the others.
+   */
+  async function renderGroups(): Promise<ComponentFixture<AjfFormRenderer>> {
+    const group = (id: number, parent: number, name: string, nodes: any[]) => ({
+      id,
+      parent,
+      parentNode: 0,
+      name,
+      label: name,
+      nodeType: AjfNodeType.AjfNodeGroup,
+      conditionalBranches: [{condition: 'true'}],
+      nodes,
+    });
+    const fixture = TestBed.createComponent(AjfFormRenderer);
+    fixture.componentInstance.form = AjfFormSerializer.fromJson({
+      nodes: [
+        slide(1, 0, 'first', [group(2, 1, 'away', [field(3, 2, 'awayRequired', true)])]),
+        slide(4, 1, 'second', [
+          group(5, 4, 'failing', [field(6, 5, 'required', true)]),
+          group(7, 5, 'fine', [field(8, 7, 'optional')]),
+        ]),
+      ],
+    } as any);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await firstValueFrom(timer(300).pipe(take(1)));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  /** Whether each group, by its title, is folded. */
+  const folded = (fixture: ComponentFixture<AjfFormRenderer>): {[label: string]: boolean} => {
+    const result: {[label: string]: boolean} = {};
+    fixture.componentInstance.groupBoxes.forEach(box => {
+      result[box.instance.node.label] = box.collapsed;
+    });
+    return result;
+  };
+
+  it('opens a folded group holding the failing field it pages to', async () => {
+    const fixture = await renderGroups();
+    fixture.nativeElement
+      .querySelectorAll('.ajf-node-group-toggle')
+      .forEach((b: HTMLButtonElement) => b.click());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(folded(fixture)).toEqual({away: true, failing: true, fine: true});
+
+    // On the first page already, so the first error after it is on the second.
+    await click(fixture);
+
+    expect(fixture.componentInstance.formSlider.currentPage).toBe(1);
+    // The group with the error opens; the one beside it with nothing wrong, and
+    // the failing one on the page that was left, stay as the reader set them.
+    expect(folded(fixture)).toEqual({away: true, failing: false, fine: true});
+    const rows = Array.from(
+      fixture.nativeElement.querySelectorAll('ajf-node-group .ajf-field-label label'),
+    ).map(l => (l as HTMLElement).textContent!.trim());
+    expect(rows).toEqual(['en.required']);
+  });
 });

@@ -217,4 +217,6 @@ export const ENG: Translation = {
   'recording': 'recording',
   'repetitions': 'repetitions',
   'slide': 'slide',
+  'Collapse group': 'Collapse group',
+  'Expand group': 'Expand group',
 };

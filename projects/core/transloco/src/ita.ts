@@ -220,4 +220,6 @@ export const ITA: Translation = {
   'recording': 'in corso',
   'repetitions': 'ripetizioni',
   'slide': 'slide',
+  'Collapse group': 'Comprimi gruppo',
+  'Expand group': 'Espandi gruppo',
 };

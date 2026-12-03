@@ -219,4 +219,6 @@ export const ESP: Translation = {
   'recording': 'grabando',
   'repetitions': 'repeticiones',
   'slide': 'diapositiva',
+  'Collapse group': 'Contraer grupo',
+  'Expand group': 'Expandir grupo',
 };
