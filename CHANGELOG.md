@@ -1,3 +1,10 @@
+<a name="22.0.3"></a>
+# 22.0.3 "content-duck" (2026-12-09)
+### Bug Fixes
+* **core/reports:** a chart whose data is not an array counts as empty ([ef4390f](https://github.com/gnucoop/ajf/commit/ef4390fd8f73ae58ddcaddb6511428990e40c5c4))
+
+<!-- CHANGELOG SPLIT MARKER -->
+
 <a name="22.0.2"></a>
 # 22.0.2 "ridiculous-tick" (2026-12-09)
 ### Bug Fixes
