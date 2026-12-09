@@ -1,4 +1,4 @@
-<div class="ajf-chart-layout" [class.ajf-chart-with-legend]="legend != null">
+<div class="ajf-chart-layout" [class.ajf-chart-with-legend]="legend !== null">
   <div class="ajf-chart-canvas" #canvasHost>
     @if (legend?.center && legendTotal > 0) {
       <div class="ajf-chart-center" aria-hidden="true">
@@ -7,7 +7,7 @@
       </div>
     }
   </div>
-  @if (legend != null && legendItems.length > 0) {
+  @if (legend !== null && legendItems.length > 0) {
     <ul class="ajf-chart-legend">
       @for (item of legendItems; track $index) {
         <li class="ajf-chart-legend-item">
