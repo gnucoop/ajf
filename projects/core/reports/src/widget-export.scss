@@ -19,9 +19,12 @@ ajf-widget-export {
 
   // The title and the actions side by side; in a card too narrow for both, the actions wrap
   // under the title, together, to the right.
+  // The container query makes the header a stacking context, and so is ajf-chart, which comes
+  // later: without a z-index the chart would sit over the open menus and take their clicks.
   .ajf-widget-header {
     container: ajf-widget-header / inline-size;
     position: relative;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
