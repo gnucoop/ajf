@@ -1,3 +1,32 @@
+<a name="22.0.2"></a>
+# 22.0.2 "ridiculous-tick" (2026-12-09)
+### Bug Fixes
+* **core/chart:** a redrawn chart no longer overflows its card ([3b21247](https://github.com/gnucoop/ajf/commit/3b2124796f5eb1978e564c1574928e08e949b3e2))
+* **core/chart:** keep every chart at the size Chart.js draws it ([84499c1](https://github.com/gnucoop/ajf/commit/84499c1ee5ceeeabb11601bf8459f73a741c01aa))
+* **core/chart:** update a drawn chart from its inputs, keep pies square ([1568fc1](https://github.com/gnucoop/ajf/commit/1568fc11e3cf4fa196178be4100a6049d49917dc))
+* **core/graph:** draw the graph in its own box, not at the top of the page ([0bc9bde](https://github.com/gnucoop/ajf/commit/0bc9bde7b8195b2042e9520d2c9453d73ab0dd6c))
+* **core/reports:** count range answers stored as text in the autoreport ([0ab473a](https://github.com/gnucoop/ajf/commit/0ab473a0d1e55119698592c08e078e4e0a9019bc))
+* **reports:** a breakdown keeps the groups of the chart it replaces ([f4d5662](https://github.com/gnucoop/ajf/commit/f4d566289545dfbaf9ee6060c81ad6e9cd8568dd))
+* **reports:** a text whose expression fails no longer breaks the widget ([6e5564d](https://github.com/gnucoop/ajf/commit/6e5564d15b149d8f154ef7d82b199f9b0dd3e2a4))
+* **reports:** the download menu of a widget takes its clicks over a chart ([63058fe](https://github.com/gnucoop/ajf/commit/63058fe3f31420a152597fe93e9341f456eb6f66))
+### Features
+* **core/chart:** round the bar ends with elements.rectangle.borderRadius ([63afdca](https://github.com/gnucoop/ajf/commit/63afdca4d56c28f0050d0d44f06842c4ff6c56d6))
+* **core/chart:** theme every chart: palette, rounded bars, zero-based axes ([29dcc82](https://github.com/gnucoop/ajf/commit/29dcc823ccdc8754af55b956f765b9527c6c8afc))
+* **core/reports:** choose autoreport charts by field and option count ([d6500b9](https://github.com/gnucoop/ajf/commit/d6500b9733b4c0b0e1838675296a096e68251587))
+* **core/reports:** redesign the automatic report ([fb60b0c](https://github.com/gnucoop/ajf/commit/fb60b0c1e01a583305a09fae80feb46c4312a317))
+* **core/reports:** theme the autoreport charts with --ajf-chart-* tokens ([9af1d29](https://github.com/gnucoop/ajf/commit/9af1d29be344dd725693b536d6e3c7a76f7cd9d9))
+* **core/reports:** widget header with a download menu, translated autoreport ([72e84c8](https://github.com/gnucoop/ajf/commit/72e84c8283b910717aee063124140962a20a2bdf))
+* **dev-app:** a country field in the automatic report demo ([27ce09a](https://github.com/gnucoop/ajf/commit/27ce09a3763c86a637fefe59a2af9dc96082d7d7))
+* **dev-app:** an xls report sample with every widget ([778ad1e](https://github.com/gnucoop/ajf/commit/778ad1ee50d21224c62af96682b9263385a9316a))
+* **material/forms:** collapse node groups, reopen them on error navigation ([1b30fa1](https://github.com/gnucoop/ajf/commit/1b30fa1e50337f6f22daf9a42a1632ca677eeac4))
+* **material/forms:** draw labelled node groups as a box ([d22a754](https://github.com/gnucoop/ajf/commit/d22a75493c7f6e875c8a8a450b85783167ef8092))
+* **reports:** a narrow table shares the chart grid ([c81c4a1](https://github.com/gnucoop/ajf/commit/c81c4a18a37e18ee1536d87c6ee62ee5fa1ad950))
+* **reports:** break an autoreport chart down by another field ([2d57b0e](https://github.com/gnucoop/ajf/commit/2d57b0e17690456356ced776af8f5f19648346f3))
+* **reports:** give every report the automatic report's charts and grid ([feb2e55](https://github.com/gnucoop/ajf/commit/feb2e55de2ff7c6fea107053168bb665f0eb620f))
+* **reports:** indicator cards in rows of their own ([d6ece6e](https://github.com/gnucoop/ajf/commit/d6ece6e1204696a2a9ac353251bbf858d91b1929))
+
+<!-- CHANGELOG SPLIT MARKER -->
+
 <a name="22.0.1"></a>
 # 22.0.1 "creative-trout" (2026-11-30)
 ### Features
