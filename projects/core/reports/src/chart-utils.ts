@@ -51,13 +51,20 @@ export function chartToChartJsType(chartType?: AjfChartType): ChartType {
 /**
  * True when a chart has nothing to draw: no dataset, or no dataset with a value other than
  * 0, null or NaN. A point object (scatter, bubble) always counts as a value.
+ * Datasets and data that are not arrays count as empty: a formula that fails to evaluate
+ * leaves `false` in a dataset's data, and the check runs on every change detection.
  */
 export function isChartDataEmpty(data: ChartData | null | undefined): boolean {
-  const datasets = data?.datasets ?? [];
-  return !datasets.some(ds =>
-    ((ds?.data ?? []) as unknown[]).some(
-      v => v != null && (typeof v === 'object' || (Number(v) !== 0 && !isNaN(Number(v)))),
-    ),
+  const datasets: unknown = data?.datasets;
+  if (!Array.isArray(datasets)) {
+    return true;
+  }
+  return !datasets.some(
+    ds =>
+      Array.isArray(ds?.data) &&
+      (ds.data as unknown[]).some(
+        v => v != null && (typeof v === 'object' || (Number(v) !== 0 && !isNaN(Number(v)))),
+      ),
   );
 }
 
