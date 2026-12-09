@@ -33,6 +33,14 @@ describe('isChartDataEmpty', () => {
     expect(isChartDataEmpty({datasets: [{data: [0]}, {data: [0, 3]}]})).toBe(false);
     expect(isChartDataEmpty({datasets: [{data: [{x: 0, y: 0}]}]})).toBe(false);
   });
+
+  it('is true, without throwing, when datasets or data are not arrays', () => {
+    // A formula that fails to evaluate leaves `false` in a dataset's data.
+    expect(isChartDataEmpty({datasets: [{data: false as any}]})).toBe(true);
+    expect(isChartDataEmpty({datasets: [{data: 5 as any}, {data: [0]}]})).toBe(true);
+    expect(isChartDataEmpty({datasets: [{data: false as any}, {data: [2]}]})).toBe(false);
+    expect(isChartDataEmpty({datasets: false as any})).toBe(true);
+  });
 });
 
 describe('reportChartLook', () => {
